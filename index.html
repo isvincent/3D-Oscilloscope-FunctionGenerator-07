@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b4f">
+<meta name="description" content="高一電子實習 3D 互動教材：在虛擬實習工廠學習函數波產生器與示波器，含語音教學、李賽氏圖形與隨堂練習。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="示波器實習">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>示波器虛擬實習工廠</title>
+<meta name="claude:search" content="一個可在瀏覽器操作的 3D 電子實習工廠，用來教高一學生使用函數波產生器與示波器。可拖曳旋轉、縮放場景，點擊教師與學生聽語音對話，轉動儀器旋鈕觀察正弦波、方波、觸發、雙軌相位與李賽氏圖形。包含分步驟語音課程與隨堂練習，類似虛擬實驗室或互動教學模擬器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly shop-class teacher, clear and hands-on, for 15-year-olds
+   IDEA: the room is the lesson: a real 實習工廠 with a demo bench, wall 示教板 and live instruments
+   PICTURE: full-screen 3D lab; the scope screen glows and is mirrored large in the instrument panel
+   COLOUR and TYPE: epoxy-floor green + instrument grey, safety orange accent, phosphor yellow/cyan traces; Noto Sans TC
+   LAYOUT: 3D stage full bleed, lesson panel left, instrument panel right; below 980px both become bottom sheets */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ec,#1b1e20);--card:light-dark(#ffffff,#25292c);--ink:light-dark(#1b1f22,#e8ebec);--mut:light-dark(#5d666b,#a3adb2);--line:light-dark(#d9dbd5,#3a4044);--acc:#e2541b;--acc2:light-dark(#2f6b4f,#7fd1a6);--glass:light-dark(rgba(242,241,236,.94),rgba(27,30,32,.94))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#cfd6d1;color:var(--ink);font:15px/1.55 "Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--topH:54px}
+button{font:inherit;color:inherit}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 8px calc(12px + var(--sl));background:var(--glass);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+#top h1{font-size:16px;margin:0;white-space:nowrap;font-weight:900;letter-spacing:.02em}
+#top h1 span{color:var(--acc)}
+.scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.scroll::-webkit-scrollbar{display:none}
+.scroll button,.tg button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;min-height:36px;cursor:pointer;white-space:nowrap;font-size:14px}
+.scroll button:hover,.tg button:hover{border-color:var(--acc)}
+.scroll button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tg{display:flex;gap:6px;flex:none}
+.tg button.off{opacity:.55;text-decoration:line-through}
+.panel{position:fixed;top:calc(var(--topH) + 8px + var(--st));bottom:calc(12px + var(--sb));transition:transform .35s,opacity .35s;z-index:4;width:340px;background:var(--glass);border:1px solid var(--line);border-radius:14px;overflow:auto;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px}
+#lesson{left:calc(12px + var(--sl))}#inst{right:calc(12px + var(--sr));width:360px}
+@media(min-width:981px){
+body.nop #lesson{transform:translateX(calc(-100% - 30px));opacity:0;pointer-events:none}
+body.nop #inst{transform:translateX(calc(100% + 30px));opacity:0;pointer-events:none}
+body.nop #sub{max-width:min(720px,calc(100vw - 32px))}
+#pn.on{background:var(--ink);color:var(--bg)}}
+#install{display:none;background:var(--acc2);color:#fff;border-color:var(--acc2)}
+#net{display:none;position:fixed;z-index:8;left:50%;transform:translateX(-50%);top:calc(var(--topH) + 14px + var(--st));background:#1b1f22;color:#fff;font-size:13px;padding:5px 12px;border-radius:999px}
+@media(min-width:981px) and (max-width:1280px){#lesson{width:290px}#inst{width:310px}.panel{padding:12px}#card h3{font-size:18px}#sub{max-width:min(560px,max(260px,calc(100vw - 660px)))}}
+@media(min-width:1600px){#lesson{width:380px}#inst{width:420px}body{font-size:16px}}
+.panel h2{font-size:13px;color:var(--mut);margin:12px 0 6px;font-weight:700}
+.panel h2:first-child{margin-top:0}
+.close{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer;min-height:34px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button.done{border-color:var(--acc2)}
+#card{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+#card .no{font-size:12px;color:var(--acc);font-weight:700}
+#card h3{font-size:20px;line-height:1.25;margin:2px 0 8px;text-wrap:balance}
+#card p{margin:0 0 10px;font-size:15px}
+#card ul{margin:0 0 10px;padding-left:18px;font-size:14px;color:var(--mut)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:42px;cursor:pointer;font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,.chips button:focus-visible,.seg button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label.ck{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:34px}
+label.ck input{width:18px;height:18px;accent-color:var(--acc)}
+#quiz{display:none;margin-top:10px;padding:10px;border-radius:10px;background:light-dark(#fff4ec,#3a2a20)}
+#quiz .q{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+#quiz input{font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%}
+#qres{font-weight:700;min-height:1.4em}
+#mini{width:100%;aspect-ratio:5/4;display:block;border-radius:10px;background:#06120e;border:6px solid #2a2f31}
+#ro{font-size:12px;color:var(--mut);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+#meas{font-size:13px;font-variant-numeric:tabular-nums;background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:6px 8px;margin-top:6px;display:none}
+.tabs{display:flex;gap:4px;margin:12px 0 8px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:8px 10px;cursor:pointer;border-bottom:3px solid transparent;font-weight:700;color:var(--mut);min-height:40px}
+.tabs button.on{color:var(--ink);border-color:var(--acc)}
+.pane{display:none}.pane.on{display:block}
+.ctl{margin:8px 0}
+.ctl .lb{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.ctl .lb b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.ctl.flash{animation:fl 1.2s}
+@keyframes fl{0%,60%{background:light-dark(#ffe2d3,#4a2c1d)}100%{background:transparent}}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--card);padding:7px 4px;cursor:pointer;font-size:13px;min-height:38px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--bg)}
+#sub{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:4;max-width:min(640px,max(280px,calc(100vw - 760px)));background:rgba(14,18,20,.86);color:#fff;padding:10px 16px;border-radius:12px;font-size:16px;line-height:1.5;display:none;text-align:center}
+#sub b{color:#ffcf66}
+#bubble{position:fixed;z-index:3;pointer-events:none;background:#fff;color:#1b1f22;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;max-width:220px;box-shadow:0 4px 14px rgba(0,0,0,.25);transform:translate(-50%,-100%);display:none}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+#tip{position:fixed;z-index:6;pointer-events:none;background:#1b1f22;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;display:none;white-space:nowrap}
+#dock{display:none;position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sb));gap:8px;width:max-content;max-width:calc(100vw - 16px)}
+#dock button{flex:none;white-space:nowrap}
+#dock button{border:0;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;min-height:46px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+#dock button.home{background:var(--acc);color:#fff}
+#intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 70% 30%,#3c6a52,#14231c 70%);color:#fff;padding:20px}
+#intro .box{max-width:560px}
+#intro h2{font-size:clamp(30px,6vw,48px);line-height:1.08;margin:0 0 12px;font-weight:900;text-wrap:balance}
+#intro p{font-size:16px;opacity:.9;margin:0 0 10px}
+#intro svg{width:100%;height:110px;display:block;margin:6px 0 14px}
+#go{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-size:18px;font-weight:900;cursor:pointer;min-height:52px}
+#go:disabled{opacity:.6;cursor:wait}
+#load{font-size:13px;opacity:.75;margin-top:10px}
+@media(max-width:980px){
+ .panel{top:auto;bottom:0;left:0!important;right:0!important;width:auto!important;height:62vh;height:62dvh;border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .35s;z-index:7;padding-bottom:calc(14px + var(--sb))}
+ #pn{display:none}
+ #mini{max-width:420px;margin:0 auto}
+ .panel.open{transform:none}
+ .close{display:block;position:sticky;top:-14px;margin:-14px -14px 8px;padding:8px 14px;background:var(--glass);text-align:right;z-index:2}
+ .close button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:38px;cursor:pointer}
+ #dock{display:flex}
+ #sub{max-width:calc(100vw - 24px);bottom:calc(72px + var(--sb));font-size:15px}
+ #top h1{font-size:14px}
+ #top h1 small{display:none}
+}
+@media(max-width:600px){:root{--topH:94px}#top{flex-wrap:wrap;gap:6px}#top h1{width:100%}.tg button{padding:6px 10px}.scroll button,.tg button{min-height:34px;font-size:13px}#card h3{font-size:18px}#intro p{font-size:15px}}
+@media(max-width:380px){#top h1{font-size:13px}.panel{padding:10px}.seg button{font-size:12px}}
+/* 手機橫放：面板改由右側滑出，保留場景視野 */
+@media(max-width:980px) and (orientation:landscape) and (max-height:560px){
+ :root{--topH:48px}
+ #top{padding-top:calc(5px + var(--st));padding-bottom:5px}#top h1{display:none}
+ .panel{top:0;bottom:0;left:auto!important;right:0!important;width:min(390px,58vw)!important;height:auto;border-radius:16px 0 0 16px;transform:translateX(105%);padding-right:calc(14px + var(--sr))}
+ .panel.open{transform:none}
+ #dock{left:auto;right:calc(12px + var(--sr));transform:none;bottom:calc(8px + var(--sb))}#dock button{min-height:40px;padding:8px 14px}
+ #sub{bottom:calc(10px + var(--sb));left:calc(12px + var(--sl));transform:none;max-width:calc(100vw - 330px);font-size:14px}
+ #intro .box{max-height:100%;overflow:auto}#intro svg{height:70px}
+}
+@media(hover:none){#tip{display:none!important}}
+@media(display-mode:standalone){#install{display:none!important}}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<div id="intro"><div class="box">
+ <h2>函數波產生器 × 示波器<br>虛擬實習工廠</h2>
+ <svg viewBox="0 0 560 110" aria-hidden="true"><rect width="560" height="110" rx="10" fill="#06120e" stroke="#2a2f31" stroke-width="4"/><g stroke="rgba(150,255,190,.18)"><path d="M56 0V110M112 0V110M168 0V110M224 0V110M280 0V110M336 0V110M392 0V110M448 0V110M504 0V110M0 55H560"/></g><path id="iw" fill="none" stroke="#ffe14d" stroke-width="3" d=""/><path id="iw2" fill="none" stroke="#4de1ff" stroke-width="3" d=""/></svg>
+ <p>高一電子實習：認識面板、量測電壓與頻率、觸發、雙軌相位與李賽氏圖形。王老師會用語音一步步帶你操作，你也可以點擊場景裡的老師、同學和儀器。</p>
+ <p>電腦：拖曳旋轉、滾輪縮放、右鍵平移。手機：單指旋轉、雙指縮放。</p>
+ <button id="go" disabled>載入中…</button>
+ <div id="load">正在載入 3D 引擎與音訊程式庫</div>
+</div></div>
+
+<div id="stage"></div>
+
+<header id="top">
+ <h1>示波器<span>×</span>函數波產生器 <small>虛擬實習工廠</small></h1>
+ <nav class="scroll" id="views">
+  <button data-v="all" class="on">全景</button><button data-v="teach">教師講台</button><button data-v="gen">函數波產生器</button><button data-v="scope">示波器</button><button data-v="white">白板</button><button data-v="boards">示教板</button><button data-v="students">學生區</button>
+ </nav>
+ <div class="tg"><button id="install" title="安裝成 App">安裝</button><button id="pn" title="隱藏或顯示側邊面板">面板</button><button id="vo" title="語音教學開關">語音</button><button id="sf" title="音效開關">音效</button></div>
+</header>
+
+<aside id="lesson" class="panel" aria-label="課程">
+ <div class="close"><button data-close="lesson">收合 ✕</button></div>
+ <h2>課程單元</h2>
+ <div class="chips" id="steps"></div>
+ <div id="card">
+  <div class="no" id="sno"></div>
+  <h3 id="stt"></h3>
+  <p id="ssay"></p>
+  <ul id="spts"></ul>
+  <div class="row">
+   <button class="btn" id="prev">← 上一步</button>
+   <button class="btn pri" id="play">▶ 播放語音</button>
+   <button class="btn" id="next">下一步 →</button>
+  </div>
+  <div id="quiz">
+   <div class="q"><span>頻率 f</span><input id="qf" inputmode="decimal" placeholder="例如 1000"><span>Hz</span></div>
+   <div class="q"><span>峰對峰值</span><input id="qa" inputmode="decimal" placeholder="例如 4"><span>Vpp</span></div>
+   <div class="row"><button class="btn pri" id="qchk">檢查答案</button><button class="btn" id="qnew">換一題</button><button class="btn" id="qhint">提示</button></div>
+   <div id="qres"></div>
+  </div>
+ </div>
+ <h2>播放設定</h2>
+ <label class="ck"><input type="checkbox" id="auto"> 連續播放（講完自動下一步）</label>
+ <label class="ck"><input type="checkbox" id="walk" checked> 老師換步驟時走到講台或白板</label>
+ <h2>小提示</h2>
+ <p style="font-size:13px;color:var(--mut);margin:0">點擊王老師重聽本步驟；點擊同學會舉手發問。點儀器旋鈕可跳到對應控制；點示教板、推車、電扇、門、椅子都有反應。</p>
+</aside>
+
+<aside id="inst" class="panel" aria-label="儀器操作">
+ <div class="close"><button data-close="inst">收合 ✕</button></div>
+ <h2>示波器螢幕（放大）</h2>
+ <canvas id="mini" width="500" height="400"></canvas>
+ <div id="ro"></div>
+ <div id="meas"></div>
+ <div class="tabs"><button data-t="g" class="on">函數波產生器</button><button data-t="s">示波器</button><button data-t="l">李賽氏</button></div>
+ <div class="pane on" id="pg">
+  <div class="ctl"><div class="lb">輸出通道</div><div class="seg" data-k="ch"><button data-v="1" class="on">CH1</button><button data-v="2">CH2</button></div></div>
+  <div class="ctl"><div class="lb">波形</div><div class="seg" data-k="wave"><button data-v="sine">正弦</button><button data-v="square">方波</button><button data-v="triangle">三角</button><button data-v="saw">鋸齒</button></div></div>
+  <div class="ctl" id="c-freq"><div class="lb">頻率 FREQ <b id="freqv"></b></div><input type="range" id="freq" min="1" max="5" step="0.001"><div class="row"><button class="btn" data-fx="0.1">÷10</button><button class="btn" data-fx="0.5">÷2</button><button class="btn" data-fx="2">×2</button><button class="btn" data-fx="10">×10</button></div></div>
+  <div class="ctl" id="c-amp"><div class="lb">振幅 AMPL <b id="ampv"></b></div><input type="range" id="amp" min="0.2" max="20" step="0.1"></div>
+  <div class="ctl" id="c-ofs"><div class="lb">直流偏移 OFFSET <b id="ofsv"></b></div><input type="range" id="ofs" min="-5" max="5" step="0.1"></div>
+  <div class="ctl" id="c-ph"><div class="lb">CH2 相位 PHASE <b id="phv"></b></div><input type="range" id="ph" min="0" max="360" step="1"></div>
+ </div>
+ <div class="pane" id="ps">
+  <div class="ctl"><div class="lb">顯示模式 MODE</div><div class="seg" data-k="mode"><button data-v="CH1">CH1</button><button data-v="CH2">CH2</button><button data-v="DUAL">DUAL</button><button data-v="XY">X-Y</button></div></div>
+  <div class="ctl" id="c-v1"><div class="lb">CH1 VOLTS/DIV <b id="v1v"></b></div><input type="range" id="v1" min="0" max="8" step="1"></div>
+  <div class="ctl" id="c-v2"><div class="lb">CH2 VOLTS/DIV <b id="v2v"></b></div><input type="range" id="v2" min="0" max="8" step="1"></div>
+  <div class="ctl" id="c-td"><div class="lb">TIME/DIV <b id="tdv"></b></div><input type="range" id="td" min="0" max="14" step="1"></div>
+  <div class="ctl" id="c-p1"><div class="lb">CH1 POSITION <b id="p1v"></b></div><input type="range" id="p1" min="-4" max="4" step="0.1"></div>
+  <div class="ctl" id="c-p2"><div class="lb">CH2 POSITION <b id="p2v"></b></div><input type="range" id="p2" min="-4" max="4" step="0.1"></div>
+  <div class="ctl"><div class="lb">CH1 輸入耦合</div><div class="seg" data-k="cpl1"><button data-v="DC">DC</button><button data-v="AC">AC</button></div></div>
+  <div class="ctl" id="c-trig"><div class="lb">觸發位準 TRIG LEVEL <b id="trigv"></b></div><input type="range" id="trig" min="-10" max="10" step="0.1"></div>
+  <label class="ck"><input type="checkbox" id="kmeas"> 顯示自動量測值</label>
+  <label class="ck"><input type="checkbox" id="kpersist" checked> 螢光餘輝效果</label>
+  <label class="ck"><input type="checkbox" id="klisten"> 用喇叭聆聽 CH1 訊號</label>
+  <label class="ck"><input type="checkbox" id="kpower" checked> 示波器電源</label>
+ </div>
+ <div class="pane" id="pl">
+  <p style="font-size:13px;color:var(--mut);margin:0 0 8px">選擇頻率比會自動切到 X-Y 模式（CH1 → 水平、CH2 → 垂直）。</p>
+  <div class="ctl"><div class="lb">頻率比 fX : fY</div><div class="chips" id="ratios"></div></div>
+  <div class="ctl"><div class="lb">CH2 相位差</div><div class="chips" id="phases"></div></div>
+  <label class="ck"><input type="checkbox" id="kdrift"> 頻率略有差異（圖形緩慢旋轉）</label>
+  <div class="ctl"><div class="lb">切點判讀</div><p style="font-size:13px;margin:0">fY : fX ＝ 與水平邊線的切點數 : 與垂直邊線的切點數</p></div>
+ </div>
+</aside>
+
+<div id="sub"></div>
+<div id="bubble"></div>
+<div id="tip"></div>
+<div id="net">目前離線：已快取的內容仍可使用</div>
+<div id="dock"><button data-open="lesson">課程</button><button class="home" id="home">全景</button><button data-open="inst">儀器</button></div>
+
+<script>
+{ // intro animation before libraries load
+ const a=document.getElementById('iw'),b=document.getElementById('iw2');let t=0;
+ // PWA：註冊 Service Worker（僅限 https 或 localhost，且不在 iframe 內）
+ try{if('serviceWorker' in navigator&&window.self===window.top&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}
+ // 安裝提示
+ let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;const b=document.getElementById('install');b.style.display='inline-block';b.onclick=async()=>{b.style.display='none';dp.prompt();try{await dp.userChoice}catch(_){}dp=null}});
+ addEventListener('appinstalled',()=>{document.getElementById('install').style.display='none'});
+ const net=()=>{document.getElementById('net').style.display=navigator.onLine?'none':'block'};addEventListener('online',net);addEventListener('offline',net);net();
+ const run=()=>{if(!document.getElementById('intro'))return;t+=.03;let d='',e='';for(let x=0;x<=560;x+=4){const y=55-34*Math.sin(x/56*Math.PI/2.5+t);const y2=55-24*Math.sin(x/56*Math.PI/2.5+t+1.57);d+=(x?'L':'M')+x+' '+y.toFixed(1);e+=(x?'L':'M')+x+' '+y2.toFixed(1)}a.setAttribute('d',d);b.setAttribute('d',e);requestAnimationFrame(run)};run();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const FONT='"Noto Sans TC","Microsoft JhengHei",sans-serif';
+if(!window.THREE||!THREE.OrbitControls||!window.gsap){$('#load').textContent=navigator.onLine?'程式庫載入失敗，請重新整理頁面。':'目前離線，且這台裝置尚未快取 3D 程式庫。請先連上網路開啟一次，之後即可離線使用。';throw new Error('libs')}
+
+/* ================= 狀態與工具 ================= */
+const TD=[1e-6,2e-6,5e-6,1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,1e-2,2e-2,5e-2];
+const VD=[0.01,0.02,0.05,0.1,0.2,0.5,1,2,5];
+const BASE={w1:'sine',f1:1000,a1:4,o1:0,w2:'sine',f2:1000,a2:4,o2:0,ph2:0,v1:1,v2:1,td:2e-4,p1:0,p2:0,mode:'CH1',cpl1:'DC',trig:0,drift:false,hide:false,ch:1};
+const S=Object.assign({meas:false,persist:true,listen:false,power:true},BASE);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pr=(x,n=3)=>parseFloat(x.toPrecision(n));
+const fmtF=f=>f>=1e6?pr(f/1e6)+' MHz':f>=1000?pr(f/1000,4)+' kHz':pr(f,4)+' Hz';
+const fmtT=s=>s<1e-3?pr(s*1e6)+' µs':s<1?pr(s*1e3)+' ms':pr(s)+' s';
+const fmtV=v=>Math.abs(v)<1&&v!==0?pr(v*1000)+' mV':pr(v)+' V';
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const narrow=()=>innerWidth<=980;
+function wave(type,p){const f=p-Math.floor(p);switch(type){case'square':return f<.5?1:-1;case'triangle':return f<.5?-1+4*f:3-4*f;case'saw':return 2*f-1;default:return Math.sin(2*Math.PI*p)}}
+const sig1=t=>S.a1/2*wave(S.w1,S.f1*t)+S.o1;
+const disp1=t=>sig1(t)-(S.cpl1==='AC'?S.o1:0);
+const sig2=t=>S.a2/2*wave(S.w2,S.f2*t+S.ph2/360)+S.o2;
+
+/* ================= 示波器螢幕畫布 ================= */
+const SW=500,SH=400,DIV=50;
+const scr=document.createElement('canvas');scr.width=SW;scr.height=SH;const sg=scr.getContext('2d');
+const pho=document.createElement('canvas');pho.width=SW;pho.height=SH;const pg=pho.getContext('2d');
+const mini=$('#mini'),mg=mini.getContext('2d');
+let trigStatus='Trig\'d';
+function findTrig(){
+ const L=S.trig;let mn=1e9,mx=-1e9;const P=1/S.f1;
+ for(let i=0;i<720;i++){const v=disp1(i/720*P);if(v<mn)mn=v;if(v>mx)mx=v}
+ if(L<=mn||L>=mx)return null;
+ for(let i=0;i<720;i++){const t=(i+.5)/720*P,v=disp1(t),w=disp1(t+P/720);if(v<L&&w>=L)return t+P/720*((L-v)/(w-v||1))}
+ return null;
+}
+function trace(fn,vd,pos,col,t0,span){
+ const cycles=span*Math.max(S.f1,S.f2);const N=clamp(Math.ceil(cycles*40),700,5000);
+ pg.strokeStyle=col;pg.lineWidth=2.2;pg.shadowColor=col;pg.shadowBlur=9;pg.beginPath();
+ for(let i=0;i<=N;i++){const x=i/N*SW;const y=SH/2-(fn(t0+i/N*span)/vd+pos)*DIV;i?pg.lineTo(x,clamp(y,-20,SH+20)):pg.moveTo(x,clamp(y,-20,SH+20))}
+ pg.stroke();pg.shadowBlur=0;
+}
+function drawScope(){
+ if(!S.power){sg.fillStyle='#070a09';sg.fillRect(0,0,SW,SH);pg.fillStyle='#070a09';pg.fillRect(0,0,SW,SH);return}
+ pg.fillStyle=S.persist?'rgba(5,16,12,0.34)':'#05100c';pg.fillRect(0,0,SW,SH);
+ if(S.mode==='XY'){
+  const g=gcd(Math.round(S.f1),Math.round(S.f2))||1;const T=1/g;const n=clamp(Math.ceil(T*Math.max(S.f1,S.f2)*160),600,6000);
+  const col='#9dffb8';pg.strokeStyle=col;pg.lineWidth=2.2;pg.shadowColor=col;pg.shadowBlur=9;pg.beginPath();
+  for(let i=0;i<=n;i++){const t=i/n*T;const x=SW/2+(disp1(t)/S.v1+S.p1)*DIV;const y=SH/2-(sig2(t)/S.v2+S.p2)*DIV;i?pg.lineTo(x,y):pg.moveTo(x,y)}
+  pg.stroke();pg.shadowBlur=0;trigStatus='X-Y';
+ }else{
+  const span=10*S.td;const tr=findTrig();let t0;
+  if(tr===null){t0=Math.random()*20/S.f1;trigStatus='Auto（未觸發）'}else{t0=tr;trigStatus='Trig\'d'}
+  if(S.mode!=='CH2')trace(disp1,S.v1,S.p1,'#ffe14d',t0,span);
+  if(S.mode==='CH2'||S.mode==='DUAL')trace(sig2,S.v2,S.p2,'#4de1ff',t0,span);
+ }
+ sg.drawImage(pho,0,0);
+ // 刻度
+ sg.strokeStyle='rgba(160,255,200,.2)';sg.lineWidth=1;sg.beginPath();
+ for(let i=1;i<10;i++){sg.moveTo(i*DIV+.5,0);sg.lineTo(i*DIV+.5,SH)}for(let j=1;j<8;j++){sg.moveTo(0,j*DIV+.5);sg.lineTo(SW,j*DIV+.5)}sg.stroke();
+ sg.strokeStyle='rgba(160,255,200,.38)';sg.beginPath();
+ for(let x=0;x<SW;x+=10){sg.moveTo(x+.5,SH/2-4);sg.lineTo(x+.5,SH/2+4)}for(let y=0;y<SH;y+=10){sg.moveTo(SW/2-4,y+.5);sg.lineTo(SW/2+4,y+.5)}sg.stroke();
+ sg.strokeStyle='rgba(160,255,200,.3)';sg.strokeRect(1,1,SW-2,SH-2);
+ sg.font='600 15px '+FONT;sg.textBaseline='top';
+ sg.fillStyle='#9dffb8';sg.fillText(trigStatus,8,6);
+ sg.textAlign='right';sg.fillText(S.mode==='XY'?'X-Y':S.mode,SW-8,6);sg.textAlign='left';
+ sg.textBaseline='bottom';
+ sg.fillStyle='#ffe14d';sg.fillText('CH1 '+fmtV(S.v1)+(S.cpl1==='AC'?' AC':''),8,SH-6);
+ sg.fillStyle='#4de1ff';sg.fillText('CH2 '+fmtV(S.v2),140,SH-6);
+ sg.fillStyle='#9dffb8';sg.fillText(S.mode==='XY'?'':'M '+fmtT(S.td),270,SH-6);
+ if(S.mode!=='XY'){const ty=SH/2-(S.trig/S.v1+S.p1)*DIV;if(ty>0&&ty<SH){sg.fillStyle='#ff9a5c';sg.beginPath();sg.moveTo(SW,ty);sg.lineTo(SW-10,ty-6);sg.lineTo(SW-10,ty+6);sg.fill()}}
+ // CH1 位置標記
+ sg.fillStyle='#ffe14d';const y1=SH/2-S.p1*DIV;if(S.mode!=='CH2'&&S.mode!=='XY'){sg.beginPath();sg.moveTo(0,y1);sg.lineTo(9,y1-5);sg.lineTo(9,y1+5);sg.fill()}
+}
+
+/* ================= Three.js 場景 ================= */
+const renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.5:2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=!isTouch;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('#stage').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xbfc9c4);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.03,80);
+camera.position.set(10.5,3.7,8.2);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(-0.5,1.1,-2.5);controls.enableDamping=true;controls.dampingFactor=.08;controls.maxDistance=19;controls.minDistance=.25;controls.maxPolarAngle=Math.PI*.92;controls.rotateSpeed=.7;controls.update();
+const MAXA=renderer.capabilities.getMaxAnisotropy();
+
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.72,metalness:.04},o||{}));
+const clickables=[];
+function add(geo,mat,x,y,z,parent,opt){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);if(opt){if(opt.rx)m.rotation.x=opt.rx;if(opt.ry)m.rotation.y=opt.ry;if(opt.rz)m.rotation.z=opt.rz}return m}
+const box=(w,h,d,mat,x,y,z,p,o)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p,o);
+const cyl=(rt,rb,h,mat,x,y,z,p,o,seg)=>add(new THREE.CylinderGeometry(rt,rb,h,seg||18),mat,x,y,z,p,o);
+const sph=(r,mat,x,y,z,p)=>add(new THREE.SphereGeometry(r,16,12),mat,x,y,z,p);
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=MAXA;t.userData={c,g,draw};return t}
+function retex(t){const {c,g,draw}=t.userData;g.clearRect(0,0,c.width,c.height);draw(g,c.width,c.height);t.needsUpdate=true}
+const allTex=[];
+function T(w,h,draw){const t=tex(w,h,draw);allTex.push(t);return t}
+function clickable(obj,act,tip){obj.userData.act=act;obj.userData.tip=tip;clickables.push(obj);return obj}
+function plane(w,h,mat,x,y,z,p,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;m.receiveShadow=true;(p||scene).add(m);return m}
+
+// 光源
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7d72,0.62));
+scene.add(new THREE.AmbientLight(0xffffff,0.18));
+const sun=new THREE.DirectionalLight(0xfff3e0,0.95);sun.position.set(-14,9,3);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:12,bottom:-12,near:1,far:40});sun.shadow.bias=-0.0006;scene.add(sun);
+const fill=new THREE.PointLight(0xfff8ee,0.45,22);fill.position.set(2,3.9,0);scene.add(fill);
+const fill2=new THREE.PointLight(0xfff8ee,0.35,14);fill2.position.set(0,3.6,-6);scene.add(fill2);
+
+/* ---------- 房間 ---------- */
+const RW=13,RD=9,RH=4.2;
+const floorTex=tex(512,512,(g,w,h)=>{g.fillStyle='#5f8d6f';g.fillRect(0,0,w,h);for(let i=0;i<1800;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.05})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=2;g.strokeRect(0,0,w,h)});
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(13,9);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(RW*2,RD*2),M(0xffffff,{map:floorTex,roughness:.35,metalness:.05}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// 黃色走道線
+const yel=M(0xf2c230,{roughness:.5});
+[[0,-2.6,22,.08],[0,6.4,22,.08],[-1.8,1.9,.08,9],[1.8,1.9,.08,9]].forEach(([x,z,w,d])=>box(w,.004,d,yel,x,.003,z));
+const wallTex=tex(16,512,(g,w,h)=>{g.fillStyle='#eceae2';g.fillRect(0,0,w,h);const k=h*(1-1.2/RH);g.fillStyle='#a9c2ae';g.fillRect(0,k,w,h-k);g.fillStyle='#6f8f78';g.fillRect(0,k-6,w,6);g.fillStyle='#4a5a50';g.fillRect(0,h-14,w,14)});
+const wallM=M(0xffffff,{map:wallTex,roughness:.9});
+plane(RW*2,RH,wallM,0,RH/2,-RD);
+plane(RW*2,RH,wallM,0,RH/2,RD,null,Math.PI);
+plane(RD*2,RH,wallM,-RW,RH/2,0,null,Math.PI/2);
+plane(RD*2,RH,wallM,RW,RH/2,0,null,-Math.PI/2);
+const ceil=plane(RW*2,RD*2,M(0xf4f4f0,{roughness:.95}),0,RH,0);ceil.rotation.x=Math.PI/2;
+// 天花板燈
+const lampM=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfffbef,emissiveIntensity:1.1});
+for(const x of[-8,-3,3,8])for(const z of[-5.5,0,5.5]){box(1.3,.05,.32,M(0xdedede),x,RH-.03,z);box(1.22,.02,.24,lampM,x,RH-.065,z)}
+// 窗戶（左牆）
+const skyTex=tex(512,320,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#7fb6e6');gr.addColorStop(1,'#d7ecf7');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<7;i++){const x=Math.random()*w,y=Math.random()*h*.5;for(let k=0;k<6;k++){g.beginPath();g.arc(x+k*18,y+Math.sin(k)*6,18+Math.random()*10,0,7);g.fill()}}g.fillStyle='#6f9a6b';g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=16)g.lineTo(x,h-40-Math.sin(x/40)*14-Math.random()*8);g.lineTo(w,h);g.fill();g.fillStyle='#b9b4a8';g.fillRect(60,h-90,90,70);g.fillRect(330,h-110,120,90)});
+const skyM=new THREE.MeshBasicMaterial({map:skyTex});const frameM=M(0xd9dcd8,{metalness:.4,roughness:.4});
+for(const z of[-5.5,0,5.5]){const g=new THREE.Group();g.position.set(-RW+.01,2.3,z);g.rotation.y=Math.PI/2;scene.add(g);plane(2.6,1.6,skyM,0,0,0,g);box(2.72,.07,.08,frameM,0,.8,0,g);box(2.72,.07,.08,frameM,0,-.8,0,g);box(.07,1.66,.08,frameM,-1.33,0,0,g);box(.07,1.66,.08,frameM,1.33,0,0,g);box(.05,1.6,.06,frameM,0,0,.01,g);box(2.8,.05,.25,M(0xcfcfcb),0,-.86,.1,g)}
+// 窗邊工作櫃
+const cabM=M(0x8fa597),topM=M(0x5b6a62,{roughness:.5});
+box(.75,.85,14,cabM,-RW+.4,.425,0);box(.8,.05,14.1,topM,-RW+.4,.875,0);
+for(let z=-6.5;z<=6.5;z+=1)box(.02,.7,.9,M(0x7d9384),-RW+.785,.43,z);
+// 櫃上器材：烙鐵台、工具箱、線軸
+const darkM=M(0x2b2f31,{roughness:.5}),redM=M(0xc23b22),blueM=M(0x2d5fa8),ylwM=M(0xe9b824);
+for(const z of[-6,-2,2.5,6]){const g=new THREE.Group();g.position.set(-RW+.45,.9,z);scene.add(g);box(.22,.1,.18,darkM,0,.05,0,g);cyl(.02,.02,.18,M(0xaaaaaa,{metalness:.8}),.05,.17,0,g,{rz:.6});box(.06,.012,.03,new THREE.MeshBasicMaterial({color:0xff4a2a}),-.05,.105,.091,g)}
+for(const z of[-4,4.2]){const g=new THREE.Group();g.position.set(-RW+.45,.9,z);scene.add(g);box(.4,.18,.24,redM,0,.09,0,g);box(.3,.03,.04,darkM,0,.2,0,g)}
+for(const [z,m] of[[-0.6,redM],[-0.3,blueM],[0,ylwM],[0.9,M(0x2f9e57)]]){const s=cyl(.07,.07,.08,m,-RW+.45,.95,z);s.rotation.z=Math.PI/2;cyl(.03,.03,.1,M(0x333333),-RW+.45,.95,z,null,{rz:Math.PI/2})}
+
+/* ---------- 白板（後牆） ---------- */
+let boardLines=['今日主題：函數波產生器 × 示波器'],boardTitle='電子實習：儀器使用';
+const wbTex=T(1500,480,(g,w,h)=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,w,h);g.fillStyle='#1d3c8c';g.font='900 54px '+FONT;g.fillText(boardTitle,40,80);g.strokeStyle='#1d3c8c';g.lineWidth=4;g.beginPath();g.moveTo(40,100);g.lineTo(Math.min(w-40,60+g.measureText(boardTitle).width),100);g.stroke();
+ boardLines.forEach((l,i)=>{g.fillStyle=i%3===2?'#c0281e':i%2?'#1d3c8c':'#1b1f22';g.font='700 44px '+FONT;g.fillText('・'+l,50,175+i*72)});
+ g.fillStyle='#9aa0a2';g.font='500 24px '+FONT;g.fillText('實習工廠 E201',w-240,h-24)});
+{const g=new THREE.Group();g.position.set(0,2.05,-RD+.03);scene.add(g);box(5.2,1.75,.05,M(0xb9bcbd,{metalness:.5,roughness:.35}),0,0,0,g);plane(5,1.6,new THREE.MeshStandardMaterial({map:wbTex,roughness:.3}),0,0,.03,g);box(4.6,.05,.12,M(0xb9bcbd,{metalness:.5}),0,-.9,.06,g);
+ [[0x1d3c8c,-1.4],[0xc0281e,-1.25],[0x111111,-1.1]].forEach(([c,x])=>cyl(.012,.012,.13,M(c),x,-.86,.07,g,{rz:Math.PI/2}));box(.14,.05,.06,M(0x333333),1.5,-.85,.07,g);
+ clickable(g,'white','白板：本步驟重點')}
+
+/* ---------- 牆上螢幕、時鐘、冷氣 ---------- */
+const clockHands={};
+{const g=new THREE.Group();g.position.set(-5.4,3.25,-RD+.04);scene.add(g);
+ const ct=tex(256,256,(c,w)=>{c.fillStyle='#fff';c.beginPath();c.arc(128,128,124,0,7);c.fill();c.strokeStyle='#222';c.lineWidth=8;c.stroke();c.fillStyle='#222';c.font='700 26px '+FONT;c.textAlign='center';c.textBaseline='middle';for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;c.fillText(i,128+Math.sin(a)*96,128-Math.cos(a)*96)}});
+ cyl(.36,.36,.05,M(0x333333),0,0,0,g,{rx:Math.PI/2},32);const f=new THREE.Mesh(new THREE.CircleGeometry(.33,32),new THREE.MeshBasicMaterial({map:ct}));f.position.z=.027;g.add(f);
+ for(const [k,l,wd,c] of[['h',.18,.025,0x111111],['m',.27,.016,0x111111],['s',.29,.006,0xd21f1f]]){const p=new THREE.Group();p.position.z=.035+(k==='s'?.01:k==='m'?.005:0);g.add(p);const b=new THREE.Mesh(new THREE.BoxGeometry(wd,l,.004),new THREE.MeshBasicMaterial({color:c}));b.position.y=l/2-.03;p.add(b);clockHands[k]=p}}
+let tvScreen;
+{const g=new THREE.Group();g.position.set(5.7,2.45,-RD+.06);scene.add(g);box(1.9,1.12,.07,darkM,0,0,0,g);box(.08,.5,.08,M(0x555555,{metalness:.6}),0,.75,-.02,g);
+ tvScreen=null;clickable(g,'tv','教學廣播螢幕（同步顯示示波器）');g.userData.grp=true;window._tvg=g}
+const acFlaps=[];
+{const g=new THREE.Group();g.position.set(-8.6,3.62,-RD+.18);scene.add(g);box(1.6,.38,.3,M(0xf2f2f0,{roughness:.4}),0,0,0,g);box(.12,.03,.01,new THREE.MeshBasicMaterial({color:0x36d17a}),.62,.08,.152,g);
+ const f=new THREE.Group();f.position.set(0,-.17,.12);g.add(f);box(1.45,.02,.12,M(0xdcdcdc),0,0,.05,f);acFlaps.push(f);clickable(g,'ac','冷氣（點擊開關風向擺動）')}
+
+/* ---------- 示教板（右牆） ---------- */
+function lisDraw(g,cx,cy,r,a,b,ph,col){g.strokeStyle=col;g.lineWidth=3;g.beginPath();for(let i=0;i<=400;i++){const t=i/400*Math.PI*2;const x=cx+r*Math.sin(a*t),y=cy-r*Math.sin(b*t+ph*Math.PI/180);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+function boardFrame(g,w,h,title,col){g.fillStyle='#f7f6f1';g.fillRect(0,0,w,h);g.fillStyle=col;g.fillRect(0,0,w,86);g.fillStyle='#fff';g.font='900 46px '+FONT;g.fillText(title,32,60)}
+const boards=[
+ {title:'示波器面板功能說明',col:'#2f6b4f',say:'這塊示教板說明示波器的面板功能：左邊是有刻度的螢幕，右邊依序是垂直系統的 VOLTS/DIV、水平系統的 TIME/DIV、觸發位準，以及模式選擇和輸入端子。',draw:(g,w,h)=>{boardFrame(g,w,h,'示波器面板功能說明','#2f6b4f');g.fillStyle='#d4d8d2';g.fillRect(40,120,560,330);g.fillStyle='#08140f';g.fillRect(64,144,300,240);g.strokeStyle='rgba(160,255,200,.4)';for(let i=1;i<10;i++){g.beginPath();g.moveTo(64+i*30,144);g.lineTo(64+i*30,384);g.stroke()}for(let j=1;j<8;j++){g.beginPath();g.moveTo(64,144+j*30);g.lineTo(364,144+j*30);g.stroke()}g.strokeStyle='#ffe14d';g.lineWidth=3;g.beginPath();for(let x=0;x<=300;x+=3){const y=264-70*Math.sin(x/300*Math.PI*4);x?g.lineTo(64+x,y):g.moveTo(64,y)}g.stroke();g.lineWidth=1;
+ const kn=[[420,190,'2'],[500,190,'3'],[560,300,'4'],[440,300,''],[440,400,'6']];g.fillStyle='#333';kn.forEach(([x,y])=>{g.beginPath();g.arc(x,y,24,0,7);g.fill()});g.fillStyle='#e2541b';[[430,360],[470,360],[510,360],[550,360]].forEach(([x,y])=>g.fillRect(x-14,y-8,28,16));
+ const tag=(n,x,y)=>{g.fillStyle='#e2541b';g.beginPath();g.arc(x,y,17,0,7);g.fill();g.fillStyle='#fff';g.font='900 22px '+FONT;g.textAlign='center';g.fillText(n,x,y+8);g.textAlign='left'};tag('1',214,132);tag('2',420,150);tag('3',500,150);tag('4',592,280);tag('5',490,334);tag('6',440,446);
+ g.fillStyle='#1b1f22';g.font='700 30px '+FONT;['① 螢幕：10 × 8 格刻度','② VOLTS/DIV：每格幾伏特','③ TIME/DIV：每格多少時間','④ LEVEL：觸發位準','⑤ 模式：CH1/CH2/DUAL/X-Y','⑥ 輸入端：CH1(X)、CH2(Y)'].forEach((s,i)=>g.fillText(s,630,160+i*62));
+ g.font='500 26px '+FONT;g.fillStyle='#5d666b';g.fillText('讀值 ＝ 格數 × 每格刻度',40,520);g.fillText('探棒 ×10 時，讀值要再乘以 10',40,566)}},
+ {title:'李賽氏圖形對照表',col:'#1d3c8c',say:'這是李賽氏圖形對照表。橫列是不同的頻率比，直行是不同的相位差。數圖形與水平邊和垂直邊的切點數，就能判斷兩個訊號的頻率比。',draw:(g,w,h)=>{boardFrame(g,w,h,'李賽氏圖形對照表','#1d3c8c');const ph=[0,45,90,180],rt=[[1,1],[1,2],[2,3]];g.fillStyle='#1b1f22';g.font='700 28px '+FONT;g.textAlign='center';ph.forEach((p,i)=>g.fillText(p+'°',300+i*170,128));rt.forEach(([a,b],j)=>{g.textAlign='left';g.fillText('fX:fY',40,205+j*160);g.fillText(a+' : '+b,52,240+j*160);g.textAlign='center';ph.forEach((p,i)=>{g.strokeStyle='#ccd';g.lineWidth=1;g.strokeRect(300+i*170-60,150+j*160,120,120);lisDraw(g,300+i*170,210+j*160,52,a,b,p,'#1d3c8c')})});g.textAlign='left'}},
+ {title:'基本波形與參數',col:'#9a3b1c',say:'這塊示教板整理了四種基本波形：正弦波、方波、三角波和鋸齒波，以及峰值、峰對峰值和週期的定義。記得頻率等於週期的倒數。',draw:(g,w,h)=>{boardFrame(g,w,h,'基本波形與參數','#9a3b1c');const names=[['sine','正弦波'],['square','方波'],['triangle','三角波'],['saw','鋸齒波']];names.forEach(([k,n],i)=>{const x0=40+(i%2)*470,y0=130+Math.floor(i/2)*200;g.strokeStyle='#bbb';g.lineWidth=1;g.beginPath();g.moveTo(x0,y0+80);g.lineTo(x0+420,y0+80);g.stroke();g.strokeStyle='#9a3b1c';g.lineWidth=4;g.beginPath();for(let x=0;x<=400;x+=2){const y=y0+80-60*wave(k,x/200);x?g.lineTo(x0+x,y):g.moveTo(x0,y)}g.stroke();g.fillStyle='#1b1f22';g.font='700 28px '+FONT;g.fillText(n,x0,y0+180)});g.font='700 30px '+FONT;g.fillStyle='#1b1f22';g.fillText('Vpp ＝ 2 × Vp　　Vrms(正弦) ＝ Vp ÷ √2　　f ＝ 1 / T',40,h-28)}},
+ {title:'數位邏輯示教板',col:'#5a3f8c',say:'這是數位邏輯示教板，上面的八顆 LED 正在做二進位計數。方波就像數位電路的時脈，每一個上升邊緣，計數器就加一。',draw:(g,w,h)=>{boardFrame(g,w,h,'數位邏輯示教板：8 位元計數器','#5a3f8c');g.fillStyle='#1b1f22';g.font='700 28px '+FONT;for(let i=0;i<8;i++){g.fillText('Q'+(7-i),88+i*110,300)}g.strokeStyle='#5a3f8c';g.lineWidth=4;g.beginPath();let y=480;g.moveTo(80,y);for(let i=0;i<8;i++){const x=80+i*105;g.lineTo(x,480);g.lineTo(x,420);g.lineTo(x+52,420);g.lineTo(x+52,480)}g.stroke();g.font='700 26px '+FONT;g.fillText('CLK 時脈（方波）：每個上升邊緣計數 +1',80,560);g.fillStyle='#ddd';g.fillRect(80,330,860,40);g.fillStyle='#333';for(let i=0;i<8;i++)g.fillRect(105+i*110,336,30,28)}}
+];
+const leds=[];let analogNeedles=[];
+boards.forEach((b,i)=>{const z=-6+i*3;const g=new THREE.Group();g.position.set(RW-.03,2.35,z);g.rotation.y=-Math.PI/2;scene.add(g);
+ box(2.6,1.7,.06,M(0x7a7f80,{metalness:.5,roughness:.4}),0,0,0,g);const t=T(1000,640,b.draw);plane(2.5,1.6,new THREE.MeshStandardMaterial({map:t,roughness:.6}),0,0,.035,g);
+ clickable(g,'board:'+i,'示教板：'+b.title);b.grp=g;
+ if(i===3){for(let k=0;k<8;k++){const m=new THREE.MeshStandardMaterial({color:0x550000,emissive:0xff2020,emissiveIntensity:0});const l=sph(.045,m,-1.03+k*.275+.06,.15,.07,g);leds.push(m)}}
+});
+// 配電盤與類比儀表
+{const g=new THREE.Group();g.position.set(RW-.08,1.05,-6);g.rotation.y=-Math.PI/2;scene.add(g);box(1.3,.75,.14,M(0xd8d2c4,{roughness:.5}),0,0,0,g);
+ const face=tex(256,200,(c,w,h)=>{c.fillStyle='#fffdf6';c.fillRect(0,0,w,h);c.strokeStyle='#222';c.lineWidth=3;c.beginPath();c.arc(128,175,130,Math.PI*1.2,Math.PI*1.8);c.stroke();c.fillStyle='#222';c.font='700 18px '+FONT;c.textAlign='center';for(let i=0;i<=5;i++){const a=Math.PI*1.2+i/5*Math.PI*.6;c.beginPath();c.moveTo(128+Math.cos(a)*130,175+Math.sin(a)*130);c.lineTo(128+Math.cos(a)*112,175+Math.sin(a)*112);c.stroke();c.fillText(i,128+Math.cos(a)*96,182+Math.sin(a)*96)}c.font='700 22px '+FONT;c.fillText('V',128,150)});
+ const face2=tex(256,200,(c,w,h)=>{c.fillStyle='#fffdf6';c.fillRect(0,0,w,h);c.strokeStyle='#222';c.lineWidth=3;c.beginPath();c.arc(128,175,130,Math.PI*1.2,Math.PI*1.8);c.stroke();c.fillStyle='#222';c.font='700 18px '+FONT;c.textAlign='center';for(let i=0;i<=5;i++){const a=Math.PI*1.2+i/5*Math.PI*.6;c.fillText(i*2,128+Math.cos(a)*96,182+Math.sin(a)*96)}c.font='700 22px '+FONT;c.fillText('A',128,150)});
+ [[-.3,face],[.3,face2]].forEach(([x,f])=>{box(.48,.38,.04,darkM,x,.08,.08,g);plane(.42,.32,new THREE.MeshBasicMaterial({map:f}),x,.08,.101,g);const p=new THREE.Group();p.position.set(x,-.07,.105);g.add(p);const n=new THREE.Mesh(new THREE.BoxGeometry(.006,.24,.003),new THREE.MeshBasicMaterial({color:0xc01010}));n.position.y=.12;p.add(n);analogNeedles.push(p)});
+ [[-.45,0x36d17a],[-.3,0xffb020],[-.15,0xe0352b]].forEach(([x,c])=>sph(.03,new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.8}),x,-.25,.08,g));
+ clickable(g,'panel','配電盤與類比電表（指針跟著 CH1 交流電壓擺動）')}
+
+/* ---------- 前牆：門、層架、海報 ---------- */
+let doorPivot;
+{const g=new THREE.Group();g.position.set(10.4,0,RD-.02);scene.add(g);box(1.25,2.25,.08,M(0x5b4636),0,1.12,0,g);
+ doorPivot=new THREE.Group();doorPivot.position.set(-.55,0,-.02);g.add(doorPivot);const d=box(1.08,2.12,.05,M(0x8a6a4a,{roughness:.6}),.54,1.07,0,doorPivot);box(.04,.2,.06,M(0xcccccc,{metalness:.9}),.95,1.05,-.04,doorPivot);box(.4,.5,.01,M(0xbfd9e8,{roughness:.1}),.54,1.6,-.03,doorPivot);
+ clickable(doorPivot,'door','實習工廠大門（點擊開關）');
+ const ex=tex(256,96,(c,w,h)=>{c.fillStyle='#1b9e4b';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='900 48px '+FONT;c.textAlign='center';c.fillText('安全門',w/2,66)});
+ box(.62,.24,.06,darkM,0,2.55,-.03,g);plane(.58,.2,new THREE.MeshBasicMaterial({map:ex}),0,2.55,-.065,g,Math.PI)}
+{const g=new THREE.Group();g.position.set(8.9,0,RD-.25);scene.add(g);cyl(.11,.11,.5,redM,0,.3,0,g);cyl(.03,.05,.08,darkM,0,.6,0,g);box(.16,.03,.03,darkM,.04,.64,0,g)}
+// 層架
+{const g=new THREE.Group();g.position.set(-4,0,RD-.35);g.rotation.y=Math.PI;scene.add(g);const sm=M(0x6d7377,{metalness:.6,roughness:.4});
+ for(const x of[-2,2])for(const z of[-.25,.25])box(.04,2.2,.04,sm,x,1.1,z,g);
+ const cols=[0xd94b3d,0x3c7bd9,0xf0c419,0x41a85f,0xe07b2a,0x8e44ad];
+ for(const y of[.15,.7,1.25,1.8]){box(4.05,.03,.55,sm,0,y,0,g);for(let i=0;i<7;i++){const w=.35+Math.random()*.15;box(w,.22+Math.random()*.1,.38,M(cols[(i+Math.round(y*3))%6],{roughness:.6}),-1.8+i*.58,y+.14,0,g)}}}
+const poster=T(700,1000,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#e2541b';g.fillRect(0,0,w,150);g.fillStyle='#fff';g.font='900 64px '+FONT;g.fillText('實習工廠安全守則',40,100);g.fillStyle='#1b1f22';g.font='700 40px '+FONT;['1. 雙手保持乾燥再操作','2. 先接好線路再開電源','3. 不可拉扯探棒與電源線','4. 儀器旁不放飲料','5. 異味冒煙立即關電源','6. 用畢歸位、關閉電源'].forEach((s,i)=>g.fillText(s,40,250+i*110))});
+plane(1.05,1.5,new THREE.MeshStandardMaterial({map:poster,roughness:.7}),2.5,2.1,RD-.02,null,Math.PI);
+
+/* ---------- 吊扇 ---------- */
+const fans=[];
+for(const x of[-4.5,4.5]){const g=new THREE.Group();g.position.set(x,RH,2);scene.add(g);cyl(.02,.02,.45,M(0x888888,{metalness:.6}),0,-.22,0,g);cyl(.12,.1,.12,M(0xf0f0ee),0,-.5,0,g);const r=new THREE.Group();r.position.y=-.55;g.add(r);for(let i=0;i<3;i++){const b=box(.75,.012,.14,M(0xf4f4f2),.42,0,0,r);const p=new THREE.Group();p.rotation.y=i*Math.PI*2/3;r.add(p);p.add(b);b.rotation.x=.12}
+ fans.push({r,speed:6});clickable(g,'fan','吊扇（點擊切換轉速）');g.userData.fan=fans.length-1}
+
+/* ---------- 工作桌與儀器 ---------- */
+const benchTop=M(0x3d4a44,{roughness:.45}),benchBody=M(0xc9cdc6,{roughness:.6}),metal=M(0x9aa0a3,{metalness:.7,roughness:.35});
+function bench(x,z,w,d){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(w,.05,d,benchTop,0,.885,0,g);box(w-.1,.7,d-.1,benchBody,0,.5,-.02,g);box(w-.08,.06,.04,M(0xaab0aa),0,.83,d/2-.04,g);
+ for(let i=-1;i<=1;i+=2)box(.5,.12,.02,M(0xb8bdb6),i*w/4,.65,d/2-.06,g);
+ // 電源插座條
+ box(.6,.06,.08,M(0xeeeeee),w/2-.5,.94,-d/2+.1,g);for(let i=0;i<4;i++)box(.05,.005,.04,darkM,w/2-.72+i*.13,.973,-d/2+.1,g);
+ return g}
+// 函數波產生器面板（1px=1mm）
+const genTex=T(880,280,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#e3e5e1');gr.addColorStop(1,'#c9ccc7');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ g.fillStyle='#1b1f22';g.font='900 17px '+FONT;g.fillText('FG-2202 雙通道函數波產生器',20,25);
+ g.fillStyle='#16323a';g.fillRect(20,36,380,118);g.strokeStyle='#0c1c20';g.lineWidth=4;g.strokeRect(20,36,380,118);
+ const nm={sine:'SINE 正弦',square:'SQUARE 方波',triangle:'TRI 三角',saw:'RAMP 鋸齒'};const hid=S.hide;
+ const c=S.ch;const f=S['f'+c],a=S['a'+c],o=S['o'+c],wv=S['w'+c];
+ g.fillStyle='#bff6ff';g.font='700 19px '+FONT;g.fillText('▶ CH'+c+'  '+nm[wv],32,62);
+ g.font='700 38px '+FONT;g.textAlign='right';g.fillText(hid?'??.??? kHz':(f>=1000?(f/1000).toFixed(3)+' kHz':f.toFixed(2)+' Hz'),388,104);g.textAlign='left';
+ g.font='600 18px '+FONT;g.fillText((hid?'?.??':a.toFixed(2))+' Vpp   OFS '+(o>=0?'+':'')+o.toFixed(2)+' V'+(c===2?'   '+S.ph2.toFixed(0)+'°':''),32,130);
+ g.fillStyle='rgba(191,246,255,.55)';g.font='500 13px '+FONT;const oc=c===1?2:1;g.fillText('CH'+oc+'  '+S['w'+oc].toUpperCase()+'  '+(hid?'???':fmtF(S['f'+oc]))+'  '+(hid?'?':S['a'+oc].toFixed(1))+'Vpp',32,148);
+ g.fillStyle='#1b1f22';g.font='700 15px '+FONT;g.textAlign='center';[['正弦',60],['方波',150],['三角',240],['鋸齒',330]].forEach(([s,x])=>g.fillText(s,x,236));
+ [['FREQ 頻率',520,60],['AMPL',640,46],['OFFSET',740,46],['PHASE',830,46],['CH1 OUT',640,264],['CH2 OUT',740,264],['POWER',830,264]].forEach(([s,x,y])=>g.fillText(s,x,y));
+ g.font='500 12px '+FONT;g.fillText('粗調／微調',520,176);g.fillText('50Ω',690,226);
+ g.strokeStyle='#555';g.lineWidth=2;[[520,110,52],[640,90,40],[740,90,40],[830,90,40]].forEach(([x,y,r])=>{for(let i=0;i<=10;i++){const an=Math.PI*(.75+i*.15);g.beginPath();g.moveTo(x+Math.cos(an)*r,y+Math.sin(an)*r);g.lineTo(x+Math.cos(an)*(r+6),y+Math.sin(an)*(r+6));g.stroke()}});
+ g.textAlign='left'});
+// 示波器面板（1px=1mm）
+const scopePanelTex=T(980,480,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#dfe1dc');gr.addColorStop(1,'#c4c8c2');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ g.fillStyle='#2a2f31';g.fillRect(28,0,524,425);
+ g.fillStyle='#1b1f22';g.font='900 18px '+FONT;g.fillText('OS-620 示波器  20 MHz',600,28);
+ g.fillStyle='#2f6b4f';g.fillRect(575,40,380,3);g.fillRect(575,170,380,3);g.fillRect(575,290,380,3);
+ g.font='700 14px '+FONT;g.textAlign='center';g.fillStyle='#1b1f22';
+ [['CH1 VOLTS/DIV',630,64],['CH2 VOLTS/DIV',760,64],['TIME/DIV',900,64],['POSITION',630,192],['POSITION',760,192],['TRIG LEVEL',900,192],['CH1',610,348],['CH2',690,348],['DUAL',770,348],['X-Y',850,348],['AC/DC',930,348],['CH1 (X)',630,468],['CH2 (Y)',760,468],['EXT TRIG',900,468],['POWER',70,472],['INTEN',210,472],['FOCUS',330,472],['CAL 2Vpp',470,472]].forEach(([s,x,y])=>g.fillText(s,x,y));
+ g.font='700 12px '+FONT;g.fillStyle='#2f6b4f';g.fillText('垂直 VERTICAL',690,160);g.fillText('水平 HORIZONTAL',900,160);g.fillText('觸發 TRIGGER',900,282);g.fillText('模式 MODE',730,312);
+ g.strokeStyle='#555';g.lineWidth=2;[[630,110,44],[760,110,44],[900,110,48]].forEach(([x,y,r])=>{for(let i=0;i<=8;i++){const an=Math.PI*(.75+i*1.5/8);g.beginPath();g.moveTo(x+Math.cos(an)*r,y+Math.sin(an)*r);g.lineTo(x+Math.cos(an)*(r+7),y+Math.sin(an)*(r+7));g.stroke()}});
+ g.textAlign='left'});
+const scopeTex=new THREE.CanvasTexture(scr);scopeTex.encoding=THREE.sRGBEncoding;scopeTex.anisotropy=MAXA;
+const knobM=M(0x24282a,{roughness:.45}),knobCap=M(0x8c9296,{metalness:.7,roughness:.3}),bncM=M(0xc9ccd0,{metalness:.9,roughness:.25}),btnM=M(0x3a3f42,{roughness:.5});
+function knob(parent,x,y,z,r,act,tip){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+ cyl(r,r*1.08,.03,knobM,0,0,.015,g,{rx:Math.PI/2},24);cyl(r*.72,r*.78,.012,knobCap,0,0,.036,g,{rx:Math.PI/2},24);box(r*.14,r*.8,.006,new THREE.MeshBasicMaterial({color:0xffffff}),0,r*.5,.043,g);
+ if(act)clickable(g,act,tip);return g}
+function bnc(parent,x,y,z){cyl(.016,.016,.025,bncM,x,y,z+.012,parent,{rx:Math.PI/2});cyl(.007,.007,.03,M(0xd4b14a,{metalness:.9}),x,y,z+.015,parent,{rx:Math.PI/2})}
+function makeGen(parent,x,z,s,main){const g=new THREE.Group();g.position.set(x,.91,z);g.scale.setScalar(s);parent.add(g);
+ box(.9,.3,.55,M(0x9da3a0,{roughness:.5,metalness:.2}),0,.15,0,g);box(.92,.02,.57,M(0x6e7471,{metalness:.3}),0,.3,0,g);
+ const pm=plane(.88,.28,new THREE.MeshStandardMaterial({map:genTex,roughness:.55}),0,.15,.2755,g);
+ [[-.38,-.32],[.38,-.32],[-.38,.2],[.38,.2]].forEach(([fx,fz])=>box(.06,.02,.06,darkM,fx,-.005,fz,g));
+ const out={g,panel:pm,knobs:{},btns:{}};const zf=.276;
+ const k=(name,px,py,r,tip)=>{out.knobs[name]=knob(g,px,.15+py,zf,r,main?'knob:'+name:null,tip)};
+ k('freq',.08,.03,.042,'頻率旋鈕 FREQ');k('amp',.2,.05,.03,'振幅旋鈕 AMPL');k('ofs',.3,.05,.03,'直流偏移 OFFSET');k('ph',.39,.05,.03,'CH2 相位 PHASE');
+ ['sine','square','triangle','saw'].forEach((wv,i)=>{const m=btnM.clone();m.emissive=new THREE.Color(0xffa040);m.emissiveIntensity=0;const b=box(.055,.024,.014,m,-.38+i*.09,.15-.06,zf+.007,g);out.btns[wv]=m;if(main)clickable(b,'wave:'+wv,'波形鍵：'+{sine:'正弦',square:'方波',triangle:'三角',saw:'鋸齒'}[wv])});
+ bnc(g,.2,.15-.08,zf);bnc(g,.3,.15-.08,zf);
+ const pw=box(.04,.03,.016,M(0x2a2a2a),.39,.15-.08,zf+.008,g);box(.012,.012,.004,new THREE.MeshBasicMaterial({color:0x36d17a}),.39,.15-.055,zf+.003,g);
+ if(main)clickable(g,'gen','函數波產生器（點擊放大）');
+ return out}
+function makeScope(parent,x,z,s,main){const g=new THREE.Group();g.position.set(x,.91,z);g.scale.setScalar(s);parent.add(g);
+ box(1,.5,.7,M(0xa2a7a4,{roughness:.5,metalness:.2}),0,.25,0,g);box(1.02,.04,.04,M(0x6e7471),0,.5,.33,g);
+ const hd=new THREE.Mesh(new THREE.TorusGeometry(.2,.018,8,24,Math.PI),M(0x2b2f31));hd.position.set(0,.5,0);hd.rotation.y=Math.PI/2;g.add(hd);
+ plane(.98,.48,new THREE.MeshStandardMaterial({map:scopePanelTex,roughness:.55}),0,.25,.3505,g);
+ const scrn=plane(.5,.4,new THREE.MeshBasicMaterial({map:scopeTex,toneMapped:false}),-.2,.25+.03,.354,g);
+ const glass=plane(.5,.4,new THREE.MeshStandardMaterial({color:0x88aa99,transparent:true,opacity:.08,roughness:.05,metalness:.5}),-.2,.28,.358,g);
+ [[-.42,-.3],[.42,-.3],[-.42,.3],[.42,.3]].forEach(([fx,fz])=>box(.06,.02,.06,darkM,fx,-.005,fz,g));
+ const out={g,screen:scrn,knobs:{},btns:{}};const zf=.351;
+ const k=(name,px,py,r,tip)=>{out.knobs[name]=knob(g,px,.25+py,zf,r,main?'knob:'+name:null,tip)};
+ k('v1',.14,.13,.036,'CH1 VOLTS/DIV');k('v2',.27,.13,.036,'CH2 VOLTS/DIV');k('td',.41,.13,.04,'TIME/DIV');k('p1',.14,.02,.022,'CH1 POSITION');k('p2',.27,.02,.022,'CH2 POSITION');k('trig',.41,.02,.025,'觸發位準 LEVEL');
+ knob(g,-.28,.25-.205,zf,.018);knob(g,-.16,.25-.205,zf,.018);
+ ['CH1','CH2','DUAL','XY','CPL'].forEach((md,i)=>{const m=btnM.clone();m.emissive=new THREE.Color(md==='CPL'?0xff6a3a:0x36e07a);m.emissiveIntensity=0;const b=box(.05,.024,.014,m,.12+i*.08,.25-.08,zf+.007,g);out.btns[md]=m;if(main)clickable(b,md==='CPL'?'cpl':'mode:'+md,md==='CPL'?'輸入耦合 AC/DC':'模式鍵 '+md)});
+ bnc(g,.14,.25-.18,zf);bnc(g,.27,.25-.18,zf);bnc(g,.41,.25-.18,zf);bnc(g,-.02,.25-.205,zf);
+ const pw=box(.05,.03,.02,M(0x2a2a2a),-.42,.25-.205,zf+.01,g);const led=new THREE.MeshBasicMaterial({color:0x36d17a});box(.012,.012,.004,led,-.36,.25-.205,zf+.003,g);out.led=led;
+ if(main){clickable(g,'scope','示波器（點擊放大）');clickable(pw,'power','示波器電源開關')}
+ return out}
+function cable(a,b,color,sag){const mid=a.clone().lerp(b,.5);mid.y-=sag;const p1=a.clone().add(new THREE.Vector3(0,0,.12));const p2=b.clone().add(new THREE.Vector3(0,0,.12));const c=new THREE.CatmullRomCurve3([a,p1,new THREE.Vector3(p1.x,p1.y-sag*.6,p1.z+.08),mid.add(new THREE.Vector3(0,0,.25)),new THREE.Vector3(p2.x,p2.y-sag*.6,p2.z+.08),p2,b]);const m=new THREE.Mesh(new THREE.TubeGeometry(c,60,.006,6,false),M(color,{roughness:.4}));m.castShadow=true;scene.add(m)}
+function localToWorld(obj,x,y,z){obj.updateMatrixWorld(true);return obj.localToWorld(new THREE.Vector3(x,y,z))}
+
+// 主講台
+const mainB=bench(0,-4.6,3.6,1.05);
+const GEN=makeGen(mainB,-.75,-.05,1,true);
+const SCOPE=makeScope(mainB,.45,-.05,1,true);
+// 頻率計數器
+const cntTex=T(300,80,(g,w,h)=>{g.fillStyle='#120606';g.fillRect(0,0,w,h);g.fillStyle='#ff3b2f';g.shadowColor='#ff3b2f';g.shadowBlur=8;g.font='700 44px '+FONT;g.textAlign='right';g.fillText(S.hide?'-------':(S.f1>=1000?(S.f1/1000).toFixed(3):S.f1.toFixed(1)),228,58);g.shadowBlur=0;g.font='700 20px '+FONT;g.textAlign='left';g.fillText(S.f1>=1000?'kHz':'Hz',236,56)});
+{const g=new THREE.Group();g.position.set(1.4,.91,-4.7);scene.add(g);box(.42,.16,.32,M(0x8d9491,{metalness:.2,roughness:.5}),0,.08,0,g);plane(.3,.08,new THREE.MeshBasicMaterial({map:cntTex,toneMapped:false}),-.03,.09,.161,g);clickable(g,'counter','頻率計數器（顯示 CH1 頻率）')}
+// 電源供應器
+const psuTex=T(300,120,(g,w,h)=>{g.fillStyle='#061206';g.fillRect(0,0,w,h);g.fillStyle='#4dff6a';g.font='700 40px '+FONT;g.fillText((12+Math.random()*.02).toFixed(2)+' V',20,50);g.fillStyle='#ffd24d';g.fillText((0.25+Math.random()*.01).toFixed(3)+' A',20,104)});
+{const g=new THREE.Group();g.position.set(-1.55,.91,-4.75);scene.add(g);box(.36,.22,.34,M(0x3d5a7a,{roughness:.5}),0,.11,0,g);plane(.2,.08,new THREE.MeshBasicMaterial({map:psuTex,toneMapped:false}),-.05,.15,.171,g);knob(g,.1,.16,.17,.022);knob(g,.1,.07,.17,.022);bnc(g,-.1,.05,.17);bnc(g,-.02,.05,.17);clickable(g,'psu','直流電源供應器')}
+// 連接線：產生器 CH1/CH2 → 示波器 CH1/CH2
+mainB.updateMatrixWorld(true);
+cable(localToWorld(GEN.g,.2,.07,.3),localToWorld(SCOPE.g,.14,.07,.38),0xe8c21a,.12);
+cable(localToWorld(GEN.g,.3,.07,.3),localToWorld(SCOPE.g,.27,.07,.38),0x2aa7d8,.16);
+// 學生桌
+const stools=[];
+function stool(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(.19,.19,.05,M(0x2f3a45,{roughness:.5}),0,.62,0,g);cyl(.03,.03,.5,metal,0,.36,0,g);const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.012,6,20),metal);ring.rotation.x=Math.PI/2;ring.position.y=.26;g.add(ring);for(let i=0;i<4;i++){const l=cyl(.012,.012,.62,metal,Math.cos(i*1.57)*.14,.3,Math.sin(i*1.57)*.14,g);l.rotation.z=Math.cos(i*1.57)*.25;l.rotation.x=-Math.sin(i*1.57)*.25}stools.push(g);clickable(g,'stool:'+(stools.length-1),'實驗椅（點擊旋轉）');return g}
+const SB=[[-4.6,.8],[4.6,.8],[-4.6,4.3],[4.6,4.3]];
+const seats=[];
+SB.forEach(([x,z])=>{const b=bench(x,z,3.1,1);makeGen(b,-.65,0,.8,false);makeScope(b,.55,0,.8,false);
+ b.updateMatrixWorld(true);
+ for(const dx of[-.7,.7]){stool(x+dx,z+.9);seats.push([x+dx,z+.9])}
+ // 麵包板與零件
+ box(.3,.02,.18,M(0xf5f5f0),-1.2,.92,.25,b);for(let i=0;i<3;i++)cyl(.008,.008,.06,M([0xc0392b,0x2980b9,0xf1c40f][i]),-1.28+i*.08,.94,.24,b,{rz:Math.PI/2});
+});
+// 推車
+let cart,cartWheels=[],cartAway=false;
+{cart=new THREE.Group();cart.position.set(9.6,0,-7.2);scene.add(cart);const cm=M(0x5c7d9a,{metalness:.5,roughness:.4});
+ box(1,.04,.6,cm,0,.85,0,cart);box(1,.04,.6,cm,0,.35,0,cart);for(const x of[-.47,.47])for(const z of[-.27,.27]){cyl(.018,.018,.9,metal,x,.5,z,cart);const w=cyl(.05,.05,.03,darkM,x,.05,z,cart,{rx:0,rz:Math.PI/2});cartWheels.push(w)}
+ box(.04,.04,.6,metal,.52,.98,0,cart);cyl(.015,.015,.25,metal,.52,.9,.28,cart);cyl(.015,.015,.25,metal,.52,.9,-.28,cart);
+ const sc=makeScope(cart,0,0,.7,false);sc.g.position.set(-.05,.87,0);sc.g.rotation.y=-Math.PI/2;box(.4,.12,.3,M(0xe9b824),0,.43,0,cart);box(.3,.2,.25,M(0x3d5a7a),.25,.47,0,cart);
+ clickable(cart,'cart','儀器推車（點擊推動）')}
+
+/* ---------- 人物 ---------- */
+function person(o){const g=new THREE.Group();scene.add(g);
+ const skin=M(o.skin||0xf0c9a2,{roughness:.6}),shirt=M(o.shirt,{roughness:.8}),pants=M(o.pants||0x2d3a55,{roughness:.8}),shoe=M(0x1d1d1d,{roughness:.5}),hairM=M(o.hair||0x1b1411,{roughness:.9});
+ const legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,.92,0);g.add(th);cyl(.078,.068,.46,pants,0,-.23,0,th,null,10);const sh=new THREE.Group();sh.position.y=-.46;th.add(sh);cyl(.064,.052,.42,pants,0,-.21,0,sh,null,10);box(.11,.07,.25,shoe,0,-.44,.05,sh);legs.push({th,sh})}
+ const torso=new THREE.Group();torso.position.y=.9;g.add(torso);
+ const tb=cyl(.2,.17,.64,shirt,0,.33,0,torso,null,14);tb.scale.z=.64;
+ if(o.coat){const c=cyl(.215,.25,.9,M(0xf7f7f5,{roughness:.8}),0,.2,0,torso,null,14);c.scale.z=.7;box(.02,.5,.01,M(0x2d5fa8),.07,.42,.16,torso)}
+ if(o.badge)box(.06,.04,.01,M(0xe2541b),-.09,.5,.135,torso);
+ if(o.skirt){const sk=cyl(.19,.27,.36,M(o.skirt,{roughness:.8}),0,-.08,0,torso,null,14);sk.scale.z=.75}
+ cyl(.055,.06,.08,skin,0,.68,0,torso);
+ const head=new THREE.Group();head.position.y=.7;torso.add(head);
+ const hd=sph(.125,skin,0,.14,0,head);hd.scale.set(1,1.1,1.02);
+ const hr=sph(.132,hairM,0,.19,-.012,head);hr.scale.set(1.04,.82,1.06);
+ if(o.long){box(.25,.3,.1,hairM,0,.04,-.08,head)}
+ for(const s of[-1,1]){sph(.016,M(0x111111),s*.045,.15,.115,head);if(o.glasses){const r=new THREE.Mesh(new THREE.TorusGeometry(.03,.005,6,16),M(0x222222,{metalness:.5}));r.position.set(s*.045,.15,.122);head.add(r)}}
+ box(.05,.012,.01,M(0xb4584a),0,.085,.118,head);
+ const arms=[];for(const s of[-1,1]){const a=new THREE.Group();a.position.set(s*.25,.6,0);torso.add(a);cyl(.055,.048,.58,o.coat?M(0xf7f7f5):shirt,0,-.29,0,a,null,10);sph(.05,skin,0,-.6,0,a);arms.push(a)}
+ const p={g,legs,torso,head,arms,seed:Math.random()*10,talk:false,raise:false,walk:false,seated:false,name:o.name,look:0,gesture:0};
+ g.traverse(m=>{if(m.isMesh){m.castShadow=true}});
+ return p}
+function sit(p,x,z,ry){p.seated=true;p.g.position.set(x,-.23,z);p.g.rotation.y=ry;p.legs.forEach(l=>{l.th.rotation.x=-1.5;l.sh.rotation.x=1.35});p.arms.forEach(a=>a.rotation.x=-.9)}
+const teacher=person({name:'王老師',shirt:0x506070,pants:0x2b2b33,coat:true,glasses:true,hair:0x2a2420});
+teacher.g.position.set(-2.4,0,-7.4);teacher.home='board';
+const students=[
+ person({name:'小明',shirt:0xf5f5f5,pants:0x1f2d4f,badge:true}),
+ person({name:'小華',shirt:0xf5f5f5,pants:0x1f2d4f,badge:true,hair:0x3a2a1a}),
+ person({name:'小美',shirt:0xf5f5f5,skirt:0x1f2d4f,long:true,badge:true}),
+ person({name:'阿傑',shirt:0xf5f5f5,pants:0x1f2d4f,badge:true,glasses:true}),
+ person({name:'小琪',shirt:0xf5f5f5,skirt:0x1f2d4f,long:true,badge:true,hair:0x2b1d14})
+];
+sit(students[0],seats[0][0],seats[0][1],Math.PI);sit(students[1],seats[1][0],seats[1][1],Math.PI);sit(students[2],seats[2][0],seats[2][1],Math.PI);sit(students[3],seats[7][0],seats[7][1],Math.PI);
+students[4].g.position.set(2.15,0,-3.75);students[4].g.rotation.y=-2.2;students[4].arms[1].rotation.x=-.5;
+const people=[teacher,...students];
+clickable(teacher.g,'teacher','王老師（點擊重聽本步驟）');
+students.forEach((s,i)=>clickable(s.g,'student:'+i,s.name+'（點擊發問）'));
+const QA=[
+ [['老師，VOLTS/DIV 是什麼意思？','VOLTS/DIV 是垂直方向每一大格代表幾伏特。例如設在一伏特，波形高四格就是四伏特峰對峰值。'],['如果波形太高跑出螢幕怎麼辦？','把 VOLTS/DIV 調大一檔，波形就會變矮，整個放進螢幕裡。']],
+ [['為什麼波形一直左右亂跑？','那是沒有觸發。把觸發位準調到波形的振幅範圍內，畫面就會穩定。'],['TIME/DIV 調太大會怎樣？','畫面會塞進很多個週期，波形擠在一起，就不容易讀出週期。']],
+ [['李賽氏圖形可以用來做什麼？','它可以比較兩個訊號的頻率比和相位差，以前常用來校正頻率。'],['為什麼九十度會變成圓形？','因為 X 是正弦、Y 是餘弦，兩者平方相加是常數，畫出來就是圓。']],
+ [['探棒上的乘十是什麼？','乘十探棒會把訊號衰減成十分之一，所以螢幕讀到的電壓要乘以十。'],['AC 耦合和 DC 耦合差在哪？','DC 耦合會顯示直流和交流全部成分，AC 耦合會把直流擋掉，只看交流變化。']],
+ [['老師，我可以自己轉旋鈕嗎？','當然可以！打開右邊的儀器面板，或直接點擊示波器上的旋鈕試試看。'],['方波的頻率也是看一個週期嗎？','沒錯，任何週期性波形都是找出重複一次所佔的格數，再乘以 TIME/DIV。']]
+];
+const qIdx=[0,0,0,0,0];
+
+/* ---------- 視角 ---------- */
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function views(){const gp=localToWorld(GEN.g,0,.16,.28),sp=localToWorld(SCOPE.g,0,.27,.35);
+ return{all:[V3(10.5,3.7,8.2),V3(-.5,1.1,-2.5)],teach:[V3(.3,2.1,-1),V3(0,1.15,-5)],gen:[gp.clone().add(V3(.05,.2,.9)),gp],scope:[sp.clone().add(V3(.05,.12,1.1)),sp.clone().add(V3(.05,0,0))],white:[V3(0,2.1,-3.3),V3(0,2,-9)],boards:[V3(5.2,2.3,-1.5),V3(13,2.1,-1.5)],students:[V3(0,3.1,-7.6),V3(0,.9,3)]}}
+let curView='all';
+function fly(name,dur){const v=views()[name];if(!v)return;curView=name;$$('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===name));gsap.to(camera.position,{x:v[0].x,y:v[0].y,z:v[0].z,duration:dur??1.6,ease:'power2.inOut'});gsap.to(controls.target,{x:v[1].x,y:v[1].y,z:v[1].z,duration:dur??1.6,ease:'power2.inOut'})}
+function flyTo(pos,tgt){gsap.to(camera.position,{x:pos.x,y:pos.y,z:pos.z,duration:1.4,ease:'power2.inOut'});gsap.to(controls.target,{x:tgt.x,y:tgt.y,z:tgt.z,duration:1.4,ease:'power2.inOut'});$$('#views button').forEach(b=>b.classList.remove('on'))}
+
+/* ================= 音訊 ================= */
+let audioOK=false,sfxOn=true,voiceOn=true;let clk,blip,osc,amb,fanN;
+async function initAudio(){if(!window.Tone)return;try{await Tone.start();
+ clk=new Tone.MembraneSynth({pitchDecay:.006,octaves:3,envelope:{attack:.001,decay:.06,sustain:0,release:.02}}).toDestination();clk.volume.value=-18;
+ blip=new Tone.PolySynth(Tone.Synth,{oscillator:{type:'triangle'},envelope:{attack:.005,decay:.14,sustain:0,release:.08}}).toDestination();blip.volume.value=-14;
+ osc=new Tone.Oscillator(1000,'sine').toDestination();osc.volume.value=-26;
+ const lp=new Tone.Filter(320,'lowpass').toDestination();amb=new Tone.Noise('brown').connect(lp);amb.volume.value=-38;amb.start();
+ audioOK=true;updateListen()}catch(e){console.warn(e)}}
+let lastClk=0;
+function sfx(k){if(!audioOK||!sfxOn)return;const n=Tone.now();try{
+ if(k==='click'){if(performance.now()-lastClk<45)return;lastClk=performance.now();clk.triggerAttackRelease('G3','64n',n)}
+ else if(k==='btn')blip.triggerAttackRelease('E6','32n',n);
+ else if(k==='ok'){blip.triggerAttackRelease('C6','16n',n);blip.triggerAttackRelease('E6','16n',n+.1);blip.triggerAttackRelease('G6','8n',n+.2)}
+ else if(k==='bad'){blip.triggerAttackRelease('D4','8n',n);blip.triggerAttackRelease('C4','8n',n+.15)}
+ else if(k==='step')blip.triggerAttackRelease(['G5','D6'],'16n',n);
+ else if(k==='power')clk.triggerAttackRelease('C2','16n',n);
+ else if(k==='door')clk.triggerAttackRelease('A1','8n',n);
+ else if(k==='raise')blip.triggerAttackRelease('A5','32n',n);
+}catch(e){}}
+function updateListen(){if(!audioOK)return;const on=S.listen&&sfxOn&&S.power;try{if(on){osc.type={sine:'sine',square:'square',triangle:'triangle',saw:'sawtooth'}[S.w1];osc.frequency.rampTo(clamp(S.f1,30,4000),.05);osc.volume.rampTo(S.w1==='sine'||S.w1==='triangle'?-22:-32,.05);if(osc.state!=='started')osc.start()}else if(osc.state==='started')osc.stop()}catch(e){}}
+
+/* ================= 語音 ================= */
+let voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
+if('speechSynthesis' in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+const pickVoice=()=>voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/zh[-_]HK/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang))||null;
+let spTok=0,speaker=null;const sub=$('#sub'),bubble=$('#bubble');
+function stopSpeech(){spTok++;try{speechSynthesis.cancel()}catch(e){}if(speaker){speaker.talk=false;speaker=null}sub.style.display='none';bubble.style.display='none';$('#play').textContent='▶ 播放語音'}
+function speak(text,who,onEnd,onPart){stopSpeech();const tok=spTok;const parts=text.split(/(?<=[。！？；])/).map(s=>s.trim()).filter(Boolean);let i=0;speaker=who;who.talk=true;if(who===teacher)$('#play').textContent='■ 停止';
+ const next=()=>{if(tok!==spTok)return;if(i>=parts.length){who.talk=false;speaker=null;sub.style.display='none';bubble.style.display='none';$('#play').textContent='▶ 播放語音';onEnd&&onEnd();return}
+  const p=parts[i++];sub.innerHTML='';const b=document.createElement('b');b.textContent=who.name+'：';sub.append(b,document.createTextNode(p));sub.style.display='block';
+  bubble.textContent=p.length>34?p.slice(0,32)+'…':p;bubble.style.display='block';onPart&&onPart(i-1);
+  let done=false;const fin=()=>{if(done)return;done=true;setTimeout(next,160)};
+  if(voiceOn&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(p);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'zh-TW';u.rate=who===teacher?1.02:1.1;u.pitch=who===teacher?.85:1.45;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,p.length*380+3500)}catch(e){setTimeout(fin,Math.max(1800,p.length*240))}}
+  else setTimeout(fin,Math.max(1800,p.length*240))};
+ next()}
+
+/* ================= 課程 ================= */
+const STEPS=[
+ {g:'認識儀器',t:'歡迎來到電子實習工廠',cam:'all',spot:'board',set:{},say:'各位同學好，我是王老師。今天我們要學習兩台很重要的儀器：函數波產生器和示波器。函數波產生器負責產生訊號，示波器則讓我們看見訊號的樣子。開始之前，請確認雙手乾燥，先接好線路再打開電源。你可以拖曳畫面旋轉場景、用滾輪縮放；手機可以單指旋轉、雙指縮放。',pts:['產生訊號：函數波產生器','觀察訊號：示波器','安全：乾燥雙手、先接線再開電源'],board:['產生訊號 → 函數波產生器','觀察訊號 → 示波器','安全：乾燥雙手、先接線再開電源']},
+ {g:'認識儀器',t:'函數波產生器的面板',cam:'gen',spot:'bench',set:{},say:'這是雙通道函數波產生器。左邊的液晶顯示幕會顯示目前的通道、波形、頻率和振幅。下方四個按鍵可以選擇正弦波、方波、三角波和鋸齒波。右邊最大的旋鈕是頻率，旁邊依序是振幅、直流偏移和相位旋鈕。下方的 BNC 端子是訊號輸出，用同軸線接到示波器。',pts:['波形鍵：正弦／方波／三角／鋸齒','FREQ：頻率，單位 Hz、kHz','AMPL：振幅，以 Vpp 表示','OFFSET：直流偏移，整體上下移動'],board:['波形：正弦 / 方波 / 三角 / 鋸齒','頻率 f：Hz、kHz','振幅：Vpp（峰對峰值）','OFFSET：整個波形上下平移'],demo:[[2,0,{w1:'square'}],[2,1600,{w1:'triangle'}],[2,3200,{w1:'saw'}],[2,4800,{w1:'sine'}],[3,600,{f1:2000}],[3,2800,{f1:1000}]]},
+ {g:'認識儀器',t:'示波器的螢幕與刻度',cam:'scope',spot:'bench',set:{},say:'示波器的螢幕上有方格刻度，水平方向有十大格，垂直方向有八大格。垂直方向代表電壓，水平方向代表時間，所以示波器畫出來的，就是電壓隨時間變化的圖形。螢幕下方會顯示每一格代表多少伏特，以及每一格代表多少時間。',pts:['水平 10 格：時間','垂直 8 格：電壓','讀值 ＝ 格數 × 每格刻度'],board:['水平 10 格 → 時間','垂直 8 格 → 電壓','讀值 ＝ 格數 × 每格刻度']},
+ {g:'認識儀器',t:'垂直系統：VOLTS/DIV 與 POSITION',cam:'scope',spot:'bench',set:{},say:'VOLTS/DIV 旋鈕決定垂直每一格代表幾伏特。數值調大，波形變矮；數值調小，波形變高。POSITION 旋鈕可以把波形上下移動，方便對齊刻度來讀值。請注意看螢幕上的波形高度變化。',pts:['VOLTS/DIV 調大 → 波形變矮','VOLTS/DIV 調小 → 波形變高','POSITION：上下移動波形'],board:['VOLTS/DIV ↑ → 波形變矮','VOLTS/DIV ↓ → 波形變高','Vpp ＝ 垂直格數 × VOLTS/DIV'],demo:[[1,0,{v1:2}],[2,0,{v1:.5}],[3,0,{v1:1,p1:2}],[3,2500,{p1:-2}],[4,1200,{p1:0}]]},
+ {g:'認識儀器',t:'水平系統：TIME/DIV',cam:'scope',spot:'bench',set:{},say:'TIME/DIV 旋鈕決定水平每一格代表多少時間。調大時，畫面裝下更多個週期，波形看起來比較密；調小時，波形被拉開，可以看清楚細節。一個完整波形所佔的時間叫做週期 T，頻率就是週期的倒數。',pts:['TIME/DIV 調大 → 波形變密','TIME/DIV 調小 → 波形拉開','f ＝ 1 / T'],board:['T ＝ 水平格數 × TIME/DIV','f ＝ 1 / T'],demo:[[1,0,{td:1e-3}],[2,0,{td:1e-4}],[3,0,{td:2e-4}]]},
+ {g:'認識儀器',t:'觸發系統：讓波形停下來',cam:'scope',spot:'bench',set:{},say:'觸發功能可以讓波形穩定地停在螢幕上。示波器會等訊號經過觸發位準時，才開始掃描。如果觸發位準超出波形的範圍，示波器找不到觸發點，波形就會左右亂跑。現在老師把觸發位準調高，你看波形開始不穩定了；再調回波形範圍內，畫面又穩定了。',pts:['觸發位準要在波形振幅範圍內','Trig\'d：穩定；Auto：亂跑'],board:['觸發位準 必須在 波形振幅範圍內','Trig\'d：穩定　Auto：亂跑'],demo:[[1,0,{trig:1}],[3,0,{trig:3}],[4,0,{trig:0}]]},
+ {g:'操作實例',t:'實例一：量測正弦波的電壓與頻率',cam:'scope',spot:'bench',set:{f1:1000,a1:4,v1:1,td:2e-4},say:'實例一，量測正弦波。函數波產生器設定為一千赫茲、四伏特峰對峰值。示波器的 VOLTS/DIV 設在每格一伏特，TIME/DIV 設在每格零點二毫秒。看螢幕，波形從最低點到最高點佔了四格，所以峰對峰值是四乘以一，等於四伏特。一個週期佔五格，週期是五乘以零點二毫秒，等於一毫秒，頻率就是一千赫茲，和產生器的設定一樣。',pts:['Vpp ＝ 4 格 × 1 V ＝ 4 V','T ＝ 5 格 × 0.2 ms ＝ 1 ms','f ＝ 1 / 1 ms ＝ 1 kHz'],board:['Vpp ＝ 4 格 × 1 V ＝ 4 V','T ＝ 5 格 × 0.2 ms ＝ 1 ms','f ＝ 1 / T ＝ 1 kHz']},
+ {g:'操作實例',t:'實例二：方波、三角波與鋸齒波',cam:'scope',spot:'bench',set:{w1:'square'},say:'實例二，觀察不同波形。方波在高低兩個電壓之間快速切換，常用在數位電路當作時脈。三角波上升和下降的斜率相同。鋸齒波緩慢上升後急速下降，以前用在映像管的掃描電路。不論哪一種波形，量測週期和峰對峰值的方法都一樣。',pts:['方波：數位電路的時脈','三角波：上升、下降斜率相同','鋸齒波：緩升急降'],board:['方波 → 數位時脈','三角波 → 斜率相同','鋸齒波 → 緩升急降'],demo:[[2,0,{w1:'triangle'}],[3,0,{w1:'saw'}],[4,0,{w1:'sine'}]]},
+ {g:'操作實例',t:'實例三：直流偏移與 AC／DC 耦合',cam:'scope',spot:'bench',set:{},say:'實例三，直流偏移。把產生器的 OFFSET 調到正二伏特，整個波形就往上移兩格。接著把示波器的輸入耦合切到 AC，直流成分被擋掉，波形又回到中央。切回 DC 耦合，就能看到包含直流的完整訊號。',pts:['DC 耦合：交流＋直流都顯示','AC 耦合：只顯示交流成分'],board:['OFFSET ＋2 V → 波形上移 2 格','DC 耦合：交流＋直流','AC 耦合：只看交流'],demo:[[1,0,{o1:2}],[2,0,{cpl1:'AC'}],[3,0,{cpl1:'DC'}]]},
+ {g:'操作實例',t:'實例四：雙軌顯示與相位差',cam:'scope',spot:'bench',set:{mode:'DUAL',ph2:90},say:'實例四，雙軌顯示。把示波器切到 DUAL，同時看 CH1 黃色和 CH2 藍色兩個訊號。產生器的 CH2 和 CH1 頻率相同，但相位不同。兩個波峰之間差了幾格，就能換算相位差：相位差等於時間差除以週期，再乘以三百六十度。現在差一又四分之一格，週期五格，所以是九十度。',pts:['DUAL：同時顯示兩個通道','θ ＝ (Δt ÷ T) × 360°'],board:['θ ＝ (Δt ÷ T) × 360°','Δt ＝ 1.25 格，T ＝ 5 格','θ ＝ 90°']},
+ {g:'李賽氏圖形',t:'實例五：李賽氏圖形與相位',cam:'scope',spot:'bench',set:{mode:'XY',ph2:0,f1:1000,f2:1000},say:'實例五，李賽氏圖形。把示波器切到 X-Y 模式，CH1 控制水平方向，CH2 控制垂直方向。兩個訊號頻率相同、相位差為零度時，會出現一條斜直線；四十五度時變成斜橢圓；九十度時是正圓；一百八十度又變成反方向的直線。',pts:['X-Y：CH1 → X，CH2 → Y','0° 直線、45° 橢圓、90° 圓','180° 反方向直線'],board:['X-Y：CH1 → X，CH2 → Y','0° 直線　45° 橢圓　90° 圓','180° 反向直線'],demo:[[3,0,{ph2:45}],[4,0,{ph2:90}],[5,0,{ph2:180}]]},
+ {g:'李賽氏圖形',t:'實例六：用李賽氏圖形判斷頻率比',cam:'scope',spot:'bench',set:{mode:'XY',f1:1000,f2:2000,ph2:0},say:'實例六，用李賽氏圖形判斷頻率比。數一數圖形和水平邊線相切的點數，以及和垂直邊線相切的點數。Y 軸頻率比 X 軸頻率，等於水平切點數比垂直切點數。現在 CH2 是 CH1 的兩倍，圖形上方有兩個切點、側邊有一個切點，所以頻率比是二比一。接著換成三比二，再換成三比一，你可以自己數數看。',pts:['fY : fX ＝ 水平切點數 : 垂直切點數','2:1 → 上方 2 個、側邊 1 個切點'],board:['fY : fX ＝ 水平切點 : 垂直切點','2 : 1 → 上 2、側 1','3 : 2 → 上 3、側 2'],demo:[[4,0,{f2:1500}],[4,3000,{f2:3000}],[4,7000,{f2:2000}]]},
+ {g:'李賽氏圖形',t:'實例七：頻率略有差異時的旋轉圖形',cam:'scope',spot:'bench',set:{mode:'XY',f1:1000,f2:1000,drift:true},say:'實例七，如果兩個頻率不是剛好成整數比，而是差了一點點，李賽氏圖形就會慢慢旋轉變形。旋轉得越慢，表示頻率越接近。早期的技術人員就是用這個方法，拿標準頻率來校正未知的頻率。',pts:['圖形旋轉 → 頻率有些微差異','越慢 → 越接近整數比'],board:['圖形旋轉 → 頻率略有差異','轉得越慢 → 頻率越接近']},
+ {g:'隨堂練習',t:'隨堂練習：讀出頻率與峰對峰值',cam:'scope',spot:'bench',set:{},quiz:true,say:'最後是隨堂練習。老師已經把產生器的設定藏起來了，請你根據示波器螢幕上的格數和刻度，算出訊號的頻率和峰對峰值，填進答案欄後按下檢查。',pts:['看垂直格數 × VOLTS/DIV','看一週期格數 × TIME/DIV，再取倒數'],board:['Vpp ＝ 垂直格數 × VOLTS/DIV','T ＝ 水平格數 × TIME/DIV','f ＝ 1 / T']}
+];
+let cur=0,demoTimers=[],quiz=null;const visited=new Set();
+function renderSteps(){const el=$('#steps');el.innerHTML='';let lastG='';STEPS.forEach((s,i)=>{if(s.g!==lastG){lastG=s.g;const h=document.createElement('div');h.style.cssText='width:100%;font-size:12px;color:var(--mut);margin-top:4px';h.textContent=s.g;el.append(h)}const b=document.createElement('button');b.textContent=(i+1)+'. '+s.t.split('：')[0];b.className=(i===cur?'on ':'')+(visited.has(i)?'done':'');b.onclick=()=>goStep(i,true);el.append(b)})}
+function apply(o,anim){Object.assign(S,o);syncUI();updateInstruments(anim!==false);retex(genTex);retex(cntTex);updateListen()}
+function goStep(i,talk){i=clamp(i,0,STEPS.length-1);cur=i;visited.add(i);demoTimers.forEach(clearTimeout);demoTimers=[];stopSpeech();
+ const s=STEPS[i];apply(Object.assign({},BASE,s.set));sfx('step');
+ $('#sno').textContent='第 '+(i+1)+' / '+STEPS.length+' 步 · '+s.g;$('#stt').textContent=s.t;$('#ssay').textContent=s.say;$('#spts').innerHTML='';s.pts.forEach(p=>{const li=document.createElement('li');li.textContent=p;$('#spts').append(li)});
+ $('#prev').disabled=i===0;$('#next').disabled=i===STEPS.length-1;
+ $('#quiz').style.display=s.quiz?'block':'none';$('#qres').textContent='';if(s.quiz)makeQuiz();
+ boardTitle=s.t.replace(/^實例.：/,'').slice(0,18);boardLines=s.board;retex(wbTex);
+ fly(s.cam);if($('#walk').checked)walkTo(s.spot);
+ renderSteps();
+ const runDemo=si=>(s.demo||[]).forEach(([k,ms,o])=>{if(k===si)demoTimers.push(setTimeout(()=>{if(cur===i){apply(o);sfx('click')}},ms))});
+ if(talk){speak(s.say,teacher,()=>{if($('#auto').checked&&cur===i&&i<STEPS.length-1)demoTimers.push(setTimeout(()=>goStep(i+1,true),1500))},runDemo)}
+ else (s.demo||[]).forEach(([k,ms,o])=>demoTimers.push(setTimeout(()=>{apply(o)},k*3500+ms)));
+}
+function makeQuiz(){const fc=[[1000,7],[500,8],[2000,6],[2500,6],[250,9],[5000,5]],ac=[[4,6],[6,7],[3,6],[2,5]];const a=fc[Math.random()*fc.length|0],b=ac[Math.random()*ac.length|0];
+ const w=['sine','sine','triangle','square'][Math.random()*4|0];quiz={f:a[0],a:b[0],td:TD[a[1]],v:VD[b[1]]};apply({w1:w,f1:a[0],a1:b[0],o1:0,v1:VD[b[1]],td:TD[a[1]],mode:'CH1',trig:0,hide:true});$('#qf').value='';$('#qa').value='';$('#qres').textContent=''}
+$('#qnew').onclick=()=>{makeQuiz();sfx('btn')};
+$('#qhint').onclick=()=>{if(!quiz)return;speak('提示：現在 VOLTS/DIV 是每格 '+fmtV(quiz.v)+'，TIME/DIV 是每格 '+fmtT(quiz.td)+'。先數一個週期佔幾格，再數最高點到最低點佔幾格。',teacher)};
+$('#qchk').onclick=()=>{if(!quiz)return;const f=parseFloat($('#qf').value),a=parseFloat($('#qa').value);const okF=Math.abs(f-quiz.f)/quiz.f<=.05,okA=Math.abs(a-quiz.a)/quiz.a<=.06;const r=$('#qres');
+ if(okF&&okA){r.style.color='var(--acc2)';r.textContent='全對！f ＝ '+fmtF(quiz.f)+'，Vpp ＝ '+quiz.a+' V';sfx('ok');apply({hide:false});speak('答對了！頻率是 '+fmtF(quiz.f)+'，峰對峰值是 '+quiz.a+' 伏特。你可以按換一題再挑戰。',teacher);gsap.to(students[4].arms[0].rotation,{x:-2.8,duration:.3,yoyo:true,repeat:3})}
+ else{r.style.color='var(--acc)';r.textContent=(okF?'頻率正確 ✓':'頻率再算算 ✗')+'　'+(okA?'電壓正確 ✓':'電壓再算算 ✗');sfx('bad');speak(okF?'頻率對了，再數一次垂直方向的格數。':okA?'電壓對了，頻率要先算出週期再取倒數喔。':'再仔細數一次格數，記得乘上每格的刻度。',teacher)}};
+
+/* ================= 儀器外觀同步 ================= */
+const kAng=fr=>(.75-clamp(fr,0,1)*1.5)*Math.PI;
+function updateInstruments(anim){const c=S.ch;const d=anim?.45:0;
+ const set=(k,fr)=>gsap.to(k.rotation,{z:kAng(fr),duration:d,ease:'power2.out'});
+ set(GEN.knobs.freq,(Math.log10(S['f'+c])-1)/4);set(GEN.knobs.amp,S['a'+c]/20);set(GEN.knobs.ofs,(S['o'+c]+5)/10);set(GEN.knobs.ph,S.ph2/360);
+ set(SCOPE.knobs.v1,VD.indexOf(S.v1)/8);set(SCOPE.knobs.v2,VD.indexOf(S.v2)/8);set(SCOPE.knobs.td,TD.indexOf(S.td)/14);set(SCOPE.knobs.p1,(S.p1+4)/8);set(SCOPE.knobs.p2,(S.p2+4)/8);set(SCOPE.knobs.trig,(S.trig+10)/20);
+ for(const w in GEN.btns)GEN.btns[w].emissiveIntensity=S['w'+c]===w?1.4:0;
+ for(const m of['CH1','CH2','DUAL','XY'])SCOPE.btns[m].emissiveIntensity=S.mode===m?1.4:0;SCOPE.btns.CPL.emissiveIntensity=S.cpl1==='AC'?1.4:0;
+ SCOPE.led.color.set(S.power?0x36d17a:0x222222)}
+
+/* ================= 介面 ================= */
+function syncUI(){const c=S.ch;
+ $$('.seg').forEach(sg=>{const k=sg.dataset.k;const v=k==='wave'?S['w'+c]:String(S[k]);sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
+ $('#freq').value=Math.log10(S['f'+c]);$('#freqv').textContent=S.hide?'？？？':fmtF(S['f'+c]);
+ $('#amp').value=S['a'+c];$('#ampv').textContent=S.hide?'？':S['a'+c].toFixed(1)+' Vpp';
+ $('#ofs').value=S['o'+c];$('#ofsv').textContent=(S['o'+c]>=0?'+':'')+S['o'+c].toFixed(1)+' V';
+ $('#ph').value=S.ph2;$('#phv').textContent=Math.round(S.ph2)+'°';$('#c-ph').style.opacity=c===2?1:.55;
+ $('#v1').value=VD.indexOf(S.v1);$('#v1v').textContent=fmtV(S.v1)+'/格';$('#v2').value=VD.indexOf(S.v2);$('#v2v').textContent=fmtV(S.v2)+'/格';
+ $('#td').value=TD.indexOf(S.td);$('#tdv').textContent=fmtT(S.td)+'/格';
+ $('#p1').value=S.p1;$('#p1v').textContent=S.p1.toFixed(1)+' 格';$('#p2').value=S.p2;$('#p2v').textContent=S.p2.toFixed(1)+' 格';
+ $('#trig').value=S.trig;$('#trigv').textContent=S.trig.toFixed(1)+' V';
+ $('#kmeas').checked=S.meas;$('#kpersist').checked=S.persist;$('#klisten').checked=S.listen;$('#kpower').checked=S.power;$('#kdrift').checked=S.drift;
+ $('#ro').textContent='CH1 '+fmtV(S.v1)+'/格 · CH2 '+fmtV(S.v2)+'/格 · '+(S.mode==='XY'?'X-Y 模式':fmtT(S.td)+'/格 · '+S.mode);
+ const m=$('#meas');m.style.display=S.meas?'block':'none';
+ if(S.meas){m.textContent=S.hide?'練習中：自動量測暫停':'CH1：Vpp '+S.a1.toFixed(2)+' V · f '+fmtF(S.f1)+' · T '+fmtT(1/S.f1)+(S.mode!=='CH1'?'　｜　CH2：Vpp '+S.a2.toFixed(2)+' V · f '+fmtF(S.f2)+' · 相位 '+Math.round(S.ph2)+'°':'')}
+ $$('#ratios button').forEach(b=>{const [x,y]=b.dataset.r.split(':').map(Number);b.classList.toggle('on',S.mode==='XY'&&Math.abs(S.f2/S.f1-y/x)<1e-6)});
+ $$('#phases button').forEach(b=>b.classList.toggle('on',Math.round(S.ph2)===+b.dataset.p));
+}
+const changed=(anim)=>{syncUI();updateInstruments(anim);retex(genTex);retex(cntTex);updateListen()};
+$$('.seg').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=sg.dataset.k,v=b.dataset.v;
+ if(k==='ch')S.ch=+v;else if(k==='wave')S['w'+S.ch]=v;else S[k]=v;sfx('btn');changed(true)}));
+const rng=(id,fn)=>$('#'+id).addEventListener('input',e=>{fn(+e.target.value);sfx('click');changed(false)});
+rng('freq',v=>S['f'+S.ch]=pr(10**v,3));rng('amp',v=>S['a'+S.ch]=v);rng('ofs',v=>S['o'+S.ch]=v);rng('ph',v=>S.ph2=v);
+rng('v1',v=>S.v1=VD[v]);rng('v2',v=>S.v2=VD[v]);rng('td',v=>S.td=TD[v]);rng('p1',v=>S.p1=v);rng('p2',v=>S.p2=v);rng('trig',v=>S.trig=v);
+$$('[data-fx]').forEach(b=>b.onclick=()=>{const k='f'+S.ch;S[k]=clamp(pr(S[k]*+b.dataset.fx,3),10,100000);sfx('btn');changed(true)});
+$('#kmeas').onchange=e=>{S.meas=e.target.checked;syncUI()};$('#kpersist').onchange=e=>{S.persist=e.target.checked};
+$('#klisten').onchange=e=>{S.listen=e.target.checked;if(S.listen&&!audioOK)initAudio();updateListen()};
+$('#kpower').onchange=e=>{S.power=e.target.checked;sfx('power');changed(false)};
+$('#kdrift').onchange=e=>{S.drift=e.target.checked;if(S.drift)S.mode='XY';changed(true)};
+[['1:1'],['1:2'],['2:1'],['2:3'],['3:4'],['1:3']].forEach(([r])=>{const b=document.createElement('button');b.textContent=r;b.dataset.r=r;b.onclick=()=>{const [x,y]=r.split(':').map(Number);apply({mode:'XY',f1:500*x,f2:500*y,drift:false});sfx('btn')};$('#ratios').append(b)});
+[0,45,90,135,180].forEach(p=>{const b=document.createElement('button');b.textContent=p+'°';b.dataset.p=p;b.onclick=()=>{apply({ph2:p});sfx('btn')};$('#phases').append(b)});
+$$('.tabs button').forEach(b=>b.onclick=()=>openTab(b.dataset.t));
+function openTab(t){$$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p'+t))}
+function openPanel(id){$$('.panel').forEach(p=>p.classList.toggle('open',p.id===id&&!p.classList.contains('open')))}
+$$('[data-open]').forEach(b=>b.onclick=()=>openPanel(b.dataset.open));
+$$('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('open'));
+$$('#views button').forEach(b=>b.onclick=()=>{fly(b.dataset.v);sfx('btn')});
+$('#home').onclick=()=>{fly('all');sfx('btn');$$('.panel').forEach(p=>p.classList.remove('open'))};
+$('#prev').onclick=()=>goStep(cur-1,true);$('#next').onclick=()=>goStep(cur+1,true);
+$('#play').onclick=()=>{if(speaker){stopSpeech();return}if(!audioOK)initAudio();replay()};
+function replay(){if(STEPS[cur].quiz)speak(STEPS[cur].say,teacher);else goStep(cur,true)}
+const setTg=()=>{$('#vo').textContent='語音 '+(voiceOn?'開':'關');$('#vo').classList.toggle('off',!voiceOn);$('#sf').textContent='音效 '+(sfxOn?'開':'關');$('#sf').classList.toggle('off',!sfxOn)};setTg();
+$('#vo').onclick=()=>{voiceOn=!voiceOn;if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}setTg()};
+$('#sf').onclick=()=>{sfxOn=!sfxOn;if(!audioOK&&sfxOn)initAudio();if(amb)amb.volume.value=sfxOn?-38:-100;updateListen();setTg()};
+function focusCtl(id,tab){if(narrow())$('#inst').classList.add('open');openTab(tab);const el=$('#c-'+id);if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+
+/* ================= 互動：點擊與懸停 ================= */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let downAt=null;
+function pick(ev){const r=renderer.domElement.getBoundingClientRect();ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(clickables,true)[0];if(!hit)return null;let o=hit.object;while(o&&!o.userData.act)o=o.parent;return o}
+renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{if(!downAt)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>7)return;const o=pick(e);if(o)act(o.userData.act,o)});
+let hoverT=0;const tip=$('#tip');
+renderer.domElement.addEventListener('pointermove',e=>{if(isTouch||e.buttons)return;const n=performance.now();if(n-hoverT<70)return;hoverT=n;const o=pick(e);if(o){tip.textContent=o.userData.tip;tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';renderer.domElement.style.cursor='pointer'}else{tip.style.display='none';renderer.domElement.style.cursor='grab'}});
+renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
+const ctlOf={freq:['freq','g'],amp:['amp','g'],ofs:['ofs','g'],ph:['ph','g'],v1:['v1','s'],v2:['v2','s'],td:['td','s'],p1:['p1','s'],p2:['p2','s'],trig:['trig','s']};
+function act(a,o){if(!audioOK)initAudio();const [k,v]=a.split(':');
+ if(k==='teacher'){replay()}
+ else if(k==='student'){const i=+v,s=students[i];const q=QA[i][qIdx[i]++%QA[i].length];s.raise=true;sfx('raise');speak(q[0],s,()=>{s.raise=false;speak(q[1],teacher)})}
+ else if(k==='gen'){fly('gen');openTab('g')}
+ else if(k==='scope'){fly('scope');openTab('s')}
+ else if(k==='wave'){S['w'+S.ch]=v;sfx('btn');changed(true)}
+ else if(k==='mode'){S.mode=v;sfx('btn');changed(true)}
+ else if(k==='cpl'){S.cpl1=S.cpl1==='DC'?'AC':'DC';sfx('btn');changed(true)}
+ else if(k==='knob'){sfx('click');const [id,t]=ctlOf[v];focusCtl(id,t);gsap.fromTo(o.position,{z:o.position.z+.006},{z:o.position.z,duration:.25})}
+ else if(k==='power'){S.power=!S.power;sfx('power');changed(false)}
+ else if(k==='board'){const b=boards[+v];const p=localToWorld(b.grp,0,0,0);flyTo(V3(p.x-3.4,2.3,p.z),V3(p.x,2.2,p.z));speak(b.say,teacher)}
+ else if(k==='white'){fly('white');speak('白板上整理了這一步的重點：'+boardLines.join('，')+'。',teacher)}
+ else if(k==='tv'){const p=localToWorld(window._tvg,0,0,0);flyTo(V3(p.x-.3,2.3,p.z+3),p);speak('這是教學廣播螢幕，會同步顯示講台上示波器的畫面，讓後排同學也看得清楚。',teacher)}
+ else if(k==='fan'){const f=fans[o.userData.fan];f.speed=f.speed>9?0:f.speed+5;sfx('btn')}
+ else if(k==='door'){sfx('door');const open=Math.abs(doorPivot.rotation.y)<.1;gsap.to(doorPivot.rotation,{y:open?-1.4:0,duration:1.2,ease:'power2.inOut'})}
+ else if(k==='stool'){gsap.to(stools[+v].rotation,{y:'+='+Math.PI*2,duration:1.2,ease:'power2.out'});sfx('btn')}
+ else if(k==='cart'){cartAway=!cartAway;const tz=cartAway?-1.2:-7.2;const dist=Math.abs(cart.position.z-tz);gsap.to(cart.position,{z:tz,duration:2.6,ease:'power1.inOut'});cartWheels.forEach(w=>gsap.to(w.rotation,{x:'+='+(cartAway?1:-1)*dist/.05,duration:2.6,ease:'power1.inOut'}));sfx('door')}
+ else if(k==='ac'){acSwing=!acSwing;sfx('btn')}
+ else if(k==='counter'){speak('頻率計數器直接顯示 CH1 的頻率，現在是 '+(S.hide?'保密中':fmtF(S.f1))+'。可以拿來核對你從示波器算出來的答案。',teacher)}
+ else if(k==='psu'){speak('這是直流電源供應器，提供電路需要的穩定直流電壓，今天的實驗不會用到它。',teacher)}
+ else if(k==='panel'){speak('配電盤上的類比電表會隨著 CH1 訊號的有效值擺動，振幅調大，指針就往右偏。',teacher)}
+}
+let acSwing=true;
+
+/* ================= 老師走位 ================= */
+const SPOTS={board:[-2.4,-7.4,.35],bench:[-1.85,-3.85,1.1]};
+function walkTo(spot){const s=SPOTS[spot];if(!s||teacher.home===spot)return;teacher.home=spot;const p=teacher.g.position;const dx=s[0]-p.x,dz=s[1]-p.z;const dist=Math.hypot(dx,dz);gsap.killTweensOf(p);gsap.killTweensOf(teacher.g.rotation);
+ gsap.to(teacher.g.rotation,{y:Math.atan2(dx,dz),duration:.35});teacher.walk=true;gsap.to(p,{x:s[0],z:s[1],duration:dist/1.3,ease:'none',onComplete:()=>{teacher.walk=false;gsap.to(teacher.g.rotation,{y:s[2],duration:.5})}})}
+teacher.g.rotation.y=.35;
+
+/* ================= 動畫迴圈 ================= */
+const clock=new THREE.Clock();let ledCount=0,ledT=0,psuT=0,scrT=0;const tmpV=new THREE.Vector3();
+let tvMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.02),new THREE.MeshBasicMaterial({map:scopeTex,toneMapped:false}));tvMesh.position.z=.037;window._tvg.add(tvMesh);
+function animPerson(p,t,dt){const k=1-Math.exp(-dt*8);
+ p.torso.scale.y=1+Math.sin(t*2.1+p.seed)*.01;
+ p.head.rotation.y+=((p.talk?Math.sin(t*1.3)*.25:Math.sin(t*.45+p.seed)*.35)-p.head.rotation.y)*k;
+ p.head.rotation.x=p.talk?Math.sin(t*9)*.05:Math.sin(t*.7+p.seed)*.04;
+ if(p.walk){const s=Math.sin(t*7.5);p.legs[0].th.rotation.x=s*.5;p.legs[1].th.rotation.x=-s*.5;p.legs[0].sh.rotation.x=Math.max(0,-s)*.6;p.legs[1].sh.rotation.x=Math.max(0,s)*.6;p.arms[0].rotation.x=-s*.4;p.arms[1].rotation.x=s*.4;p.g.position.y=Math.abs(Math.cos(t*7.5))*.03;return}
+ if(!p.seated){p.legs.forEach(l=>{l.th.rotation.x*=1-k;l.sh.rotation.x*=1-k});p.g.position.y*=1-k}
+ const rest=p.seated?-.9:(p===students[4]?-.5:.05);
+ const rTarget=p.raise?-2.9:p.talk&&p===teacher?-.7+Math.sin(t*3)*.35:rest;
+ p.arms[1].rotation.x+=(rTarget-p.arms[1].rotation.x)*k;p.arms[1].rotation.z+=((p.raise?.15:0)-p.arms[1].rotation.z)*k;
+ if(p.talk&&p===teacher)p.arms[0].rotation.x+=(-.3+Math.sin(t*2.3+1)*.2-p.arms[0].rotation.x)*k;else if(!p.raise)p.arms[0].rotation.x+=(rest-p.arms[0].rotation.x)*k*.5}
+function loop(){requestAnimationFrame(loop);if(document.hidden){clock.getDelta();return}const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ controls.update();const c=camera.position;c.x=clamp(c.x,-RW+.35,RW-.35);c.y=clamp(c.y,.25,RH-.2);c.z=clamp(c.z,-RD+.35,RD-.35);
+ if(S.drift){S.ph2=(S.ph2+dt*35)%360;if((t*10|0)%3===0){$('#ph').value=S.ph2;$('#phv').textContent=Math.round(S.ph2)+'°'}}
+ scrT+=dt;if(scrT>1/40){scrT=0;drawScope();scopeTex.needsUpdate=true;mg.drawImage(scr,0,0)}
+ fans.forEach(f=>f.r.rotation.y+=f.speed*dt);
+ if(acSwing)acFlaps[0].rotation.x=-.3+Math.sin(t*.8)*.35;
+ const d=new Date();clockHands.s.rotation.z=-d.getSeconds()/60*Math.PI*2;clockHands.m.rotation.z=-(d.getMinutes()+d.getSeconds()/60)/60*Math.PI*2;clockHands.h.rotation.z=-((d.getHours()%12)+d.getMinutes()/60)/12*Math.PI*2;
+ ledT+=dt;if(ledT>.5){ledT=0;ledCount=(ledCount+1)&255;leds.forEach((m,i)=>m.emissiveIntensity=(ledCount>>(7-i))&1?2.2:0)}
+ psuT+=dt;if(psuT>.6){psuT=0;retex(psuTex)}
+ const vr=S.power?S.a1/2/Math.SQRT2:0;analogNeedles[0].rotation.z+=((.3-clamp(vr/5,0,1)*.6)*Math.PI+Math.sin(t*13)*.005-analogNeedles[0].rotation.z)*.08;
+ analogNeedles[1].rotation.z+=((.3-clamp(vr/10,0,1)*.6)*Math.PI-analogNeedles[1].rotation.z)*.08;
+ people.forEach(p=>animPerson(p,t,dt));
+ if(speaker&&bubble.style.display==='block'){speaker.head.getWorldPosition(tmpV);tmpV.y+=.42;tmpV.project(camera);if(tmpV.z<1&&Math.abs(tmpV.x)<1.1&&Math.abs(tmpV.y)<1.1){bubble.style.visibility='visible';bubble.style.left=((tmpV.x+1)/2*innerWidth)+'px';bubble.style.top=((1-tmpV.y)/2*innerHeight)+'px'}else bubble.style.visibility='hidden'}
+ renderer.render(scene,camera)}
+function fit(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.fov=w/h<.75?70:w/h<1.2?62:55;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch||w*h>2.5e6?1.5:2));renderer.setSize(w,h)}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));
+$('#pn').onclick=()=>{$('#pn').classList.toggle('on',document.body.classList.toggle('nop'));sfx('btn')};
+
+/* ================= 啟動 ================= */
+renderSteps();goStep(0,false);syncUI();updateInstruments(false);loop();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>allTex.forEach(retex));
+const go=$('#go');go.disabled=false;go.textContent='進入實習工廠 ▶';$('#load').textContent='建議開啟喇叭，體驗語音教學與音效';
+go.onclick=async()=>{go.disabled=true;await initAudio();loadV();const it=$('#intro');it.style.pointerEvents='none';it.style.transition='opacity .6s';it.style.opacity='0';setTimeout(()=>it.remove(),700);setTimeout(()=>goStep(0,true),500)};
+}
+</script>
+</body>
+</html>
